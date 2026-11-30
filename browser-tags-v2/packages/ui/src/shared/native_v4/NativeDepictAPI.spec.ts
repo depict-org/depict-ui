@@ -394,5 +394,29 @@ describe("NativeDepictAPI", () => {
     ]);
   });
 
+  describe("a 200 that isn't JSON is a failed read, not a rejection", () => {
+    const not_json = () =>
+      new Response("<html>proxy error</html>", { status: 200, headers: { "content-type": "text/html" } });
+
+    it("serves suggest's fallback", async () => {
+      fetch_mock.mockResolvedValueOnce(not_json());
+      const result = await new NativeDepictAPI({}).suggest({ ...base, query: "sh" });
+      expect(result).toEqual({ suggestions_request_id: "error", suggestions: [], failed: true });
+    });
+
+    it("still serves suggestions when the listing tree isn't JSON, without their ancestors", async () => {
+      const suggestions = {
+        request_id: "req",
+        suggestions: [
+          { type: "listing", listing: { id: "l1", title: "Shirts", type: "category", images: [] }, path: ["Men"] },
+        ],
+      };
+      fetch_mock.mockImplementation(async url => (String(url).includes("/listings?") ? not_json() : json(suggestions)));
+      const result = await new NativeDepictAPI({}).suggest({ ...base, query: "sh" });
+      expect(result.failed).toBeUndefined();
+      expect(result.suggestions).toHaveLength(1);
+    });
+  });
+
   // get_recommended (search-related recommendations) reads native V4 too: fetch_native_recommendations.spec.ts.
 });

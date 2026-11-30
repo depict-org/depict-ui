@@ -25,7 +25,16 @@ export async function native_get_answer<T>(url: string): Promise<{ body_?: T; er
     dwarn("[NativeDepictAPI] no response from", url);
     return {};
   }
-  if (response.status === 200) return { body_: (await response.json()) as T };
+  if (response.status === 200) {
+    // A 200 that isn't JSON (a proxy's HTML page, a cut-off body) is a failed read like any other, so callers fall
+    // back instead of rejecting: get_recommendation_types then forgets the read rather than keeping it in flight.
+    try {
+      return { body_: (await response.json()) as T };
+    } catch (e) {
+      dwarn("[NativeDepictAPI] 200 without a JSON body from", url, e);
+      return {};
+    }
+  }
   let error: ErrorResponse["error"] | undefined;
   try {
     error = ((await response.json()) as ErrorResponse).error;

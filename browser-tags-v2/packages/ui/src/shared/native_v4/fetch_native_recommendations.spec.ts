@@ -186,6 +186,22 @@ describe("fetchDepictRecommendations with api: v4", () => {
     expect(requested().filter(u => u.endsWith("/context"))).toHaveLength(2);
   });
 
+  it("treats a /context 200 that isn't JSON as failed: recommends anyway, keeps nothing, reads it again next time", async () => {
+    let context_reads = 0;
+    fetch_mock.mockImplementation(async input => {
+      if (!String(input).endsWith("/context")) return json(recs([card("82")]));
+      return ++context_reads === 1
+        ? new Response("<html>proxy error</html>", { status: 200, headers: { "content-type": "text/html" } })
+        : json(context(similar));
+    });
+    const options = { api: "v4" as const, merchant, market: "se", locale: "en_GB", type: "similar", productId: "1" };
+    expect(await fetchDepictRecommendations(options)).toHaveLength(1);
+    expect(localStorage.getItem(`depict_v4_recommendation_types_${merchant}`)).toBeNull();
+    await fetchDepictRecommendations(options);
+    expect(context_reads).toBe(2);
+    expect(localStorage.getItem(`depict_v4_recommendation_types_${merchant}`)).not.toBeNull();
+  });
+
   it("reuses the merchant's recommendation types from localStorage until they expire", async () => {
     serve({ context: [context(similar)], recommendations: [recs([])] });
     const options = { api: "v4" as const, merchant, market: "se", locale: "en_GB", type: "similar", productId: "1" };
