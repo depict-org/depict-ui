@@ -1,4 +1,4 @@
-import type { ContentHit, Facet, Sort } from "./v4_types";
+import type { ContentHit, Facet, Sort } from "@depict-ai/v4-types";
 
 /**
  * Filters, facets and sorts between depict-ui's v3 shapes and the native V4 API.

@@ -11,7 +11,8 @@ const { readFile, writeFile } = require("fs").promises;
   delete package_file["main"];
   delete package_file["module"];
   package_file["types"] = is_locales_build ? "locales/index.d.ts" : "dist/index.d.ts";
-  package_file["source"] = [is_locales_build ? "src/locales/index.ts" : "src/index.ts"];
+  // A string, not an array: @parcel/ts-utils path.joins it when TypeScript 5 reads this package.json
+  package_file["source"] = is_locales_build ? "src/locales/index.ts" : "src/index.ts";
   await writeFile(package_file_name, JSON.stringify(package_file, null, 2), {
     encoding: "utf-8",
   });

@@ -11,7 +11,7 @@ import type {
   ListingNode,
   ListingRef,
   SuggestResponse,
-} from "./v4_types";
+} from "@depict-ai/v4-types";
 import { native_card_to_display, TrackingIdKey } from "./cards";
 import { native_content_to_v3, native_facets_to_v3, native_sorts_to_v3 } from "./filters";
 

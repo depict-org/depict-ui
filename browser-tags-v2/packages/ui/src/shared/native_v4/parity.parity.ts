@@ -13,7 +13,7 @@ import fs from "fs";
 import path from "path";
 import { ancestors_from_tree, native_browse_to_v3, native_listing_to_v3, native_suggest_to_v3 } from "./responses";
 import { native_card_to_display } from "./cards";
-import type { Product } from "./v4_types";
+import type { Product } from "@depict-ai/v4-types";
 
 const dir = process.env.NATIVE_V4_PARITY_DIR;
 

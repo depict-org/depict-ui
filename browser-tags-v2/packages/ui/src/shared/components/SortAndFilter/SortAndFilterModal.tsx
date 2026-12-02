@@ -38,7 +38,7 @@ export function SortAndFilterModal({
   disable_scrolling();
 
   let modal: HTMLDivElement;
-  let modal_body: HTMLDivElement;
+  let modal_body!: HTMLDivElement;
   let background: HTMLDivElement;
   let dismiss_button: HTMLButtonElement;
   let resolve_cleanup_promise: VoidFunction | undefined;

@@ -1,4 +1,4 @@
-import type { Product, RecentView, RecommendationInput, RecommendationsRequest } from "./v4_types";
+import type { Product, RecentView, RecommendationInput, RecommendationsRequest } from "@depict-ai/v4-types";
 
 /** V4's largest `limit`, and the most ids `cart` and `exclude` take. */
 export const MAX_RECS_LIMIT = 100;

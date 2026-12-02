@@ -160,7 +160,7 @@
     "testcafe": "2.5.0",
     "ts-jest": "^29.0.3",
     "ts-node": "latest",
-    "typescript": "4.9.5"
+    "typescript": "5.9.3"
   },
   "dependencies": {
     "@babel/plugin-transform-runtime": "^7.22.9",

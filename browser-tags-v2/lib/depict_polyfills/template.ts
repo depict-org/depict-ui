@@ -599,7 +599,7 @@ export default (function () {
       deep = deep || false;
       // @ts-ignore
       if (element.localName === TEMPLATE_TAG) {
-        return PolyfilledHTMLTemplateElement._cloneNode(element, deep);
+        return PolyfilledHTMLTemplateElement._cloneNode(element, deep as boolean);
       } else {
         var dom = capturedImportNode.call(this, element, deep);
         if (deep) {

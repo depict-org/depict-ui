@@ -5,7 +5,7 @@ import {
   related_requests,
   to_native_recommendations_request,
 } from "./recommendations";
-import type { Product, RecentView } from "./v4_types";
+import type { Product, RecentView } from "@depict-ai/v4-types";
 
 const call = { type: "pdp", market: "se", locale: "sv-SE" };
 const views: RecentView[] = [

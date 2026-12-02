@@ -1,5 +1,5 @@
 import { dwarn, ModernDisplay } from "@depict-ai/utilishared";
-import type { BrowseResponse, Product, RecommendationsRequest, RecommendationsResponse } from "./v4_types";
+import type { BrowseResponse, Product, RecommendationsRequest, RecommendationsResponse } from "@depict-ai/v4-types";
 import { native_get_json, native_merchant_url } from "./http";
 import { get_recommendation_types } from "./context";
 import { read_recent_views, record_recent_view } from "./recent_views";

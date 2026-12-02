@@ -3,7 +3,7 @@ import { get_event_api, set_event_api } from "@depict-ai/utilishared";
 import { DepictAPI } from "../DepictAPI";
 import * as IdTypes from "../../category_listing/IdTypes";
 import { create_depict_api, NativeDepictAPI } from "./NativeDepictAPI";
-import type { BrowseResponse, Facet, Product } from "./v4_types";
+import type { BrowseResponse, Facet, Product } from "@depict-ai/v4-types";
 import type { SearchFilter } from "@depict-ai/types/api/SearchRequestV3";
 
 const card = (id: string): Product => ({

@@ -3,7 +3,7 @@ import { fetchDepictRecommendations } from "../../sdks/fetchDepictRecommendation
 import { NativeDepictAPI } from "./NativeDepictAPI";
 import { CONTEXT_TTL_MS, forget_recommendation_types } from "./context";
 import { read_recent_views } from "./recent_views";
-import type { BrowseResponse, ContextResponse, Product, RecommendationsResponse } from "./v4_types";
+import type { BrowseResponse, ContextResponse, Product, RecommendationsResponse } from "@depict-ai/v4-types";
 
 const card = (group_id: string, tracking = `d1.r.req.0.${group_id}`): Product => ({
   group_id,

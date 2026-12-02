@@ -1,4 +1,4 @@
-import type { RecentView } from "./v4_types";
+import type { RecentView } from "@depict-ai/v4-types";
 
 /**
  * The shopper's recently viewed products, kept in the browser for the native V4 API's history-based recommendations.

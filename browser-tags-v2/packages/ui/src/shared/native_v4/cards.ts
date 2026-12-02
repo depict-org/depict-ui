@@ -1,5 +1,5 @@
 import type { ModernDisplay } from "@depict-ai/utilishared";
-import type { Product } from "./v4_types";
+import type { Product } from "@depict-ai/v4-types";
 
 /** Which v3 result id a card's `tracking_id` goes in; the d1 id it carries says the same (`d1.s.…`, `d1.l.…`). */
 export type TrackingIdKey = "search_result_id" | "product_listing_result_id" | "recommendation_id";
