@@ -9,7 +9,7 @@ import {
   native_suggest_to_v3,
   to_bcp47,
 } from "./responses";
-import type { BrowseResponse, ListingHeader, Product } from "./v4_types";
+import type { BrowseResponse, ListingHeader, Product } from "@depict-ai/v4-types";
 
 // The card is depictcentra's (the demo store's) native card for a v3 search it also serves, ids masked.
 const card: Product = {

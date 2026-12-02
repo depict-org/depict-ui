@@ -1,4 +1,4 @@
-import type { ContextResponse, RecommendationInput } from "./v4_types";
+import type { ContextResponse, RecommendationInput } from "@depict-ai/v4-types";
 import { native_get_json, native_merchant_url } from "./http";
 
 /** Each recommendation type the merchant's V4 serves, and the inputs it reads (`/context` `recommendation_types`). */

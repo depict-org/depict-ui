@@ -1,5 +1,5 @@
 import { base_url, dwarn, fetch_retry, report } from "@depict-ai/utilishared";
-import type { ErrorResponse } from "./v4_types";
+import type { ErrorResponse } from "@depict-ai/v4-types";
 
 /** One try and at most two retries: a 503 burst from V4 shouldn't be multiplied by fetch_retry's default of 10. */
 const NATIVE_MAX_TRIES = 3;

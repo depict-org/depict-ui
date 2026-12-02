@@ -34,7 +34,7 @@ export function ScrollStatus({
   const [show_triggered, set_show_triggered] = createSignal(false); // signal to just switch between true/false to trigger a new animation which will persist the indicator
   const [times_too_fast, set_times_too_fast] = createSignal(0);
   const modified_price_formatting_ = createMemo(() => ({ ...price_formatting_(), places_after_comma_: 0 }));
-  let element: HTMLDivElement;
+  let element!: HTMLDivElement;
   let animation: undefined | Animation;
   let last_pos_time = +new Date();
   let last_pos = get_scroll_position_();
@@ -99,7 +99,7 @@ export function ScrollStatus({
     if (animation) {
       // reset animation to just after we became visible
       const in_time = 1500 * 0.02 * 6;
-      if (animation.currentTime! > in_time) {
+      if ((animation.currentTime as number) > in_time) {
         animation.currentTime = in_time;
       }
       // the six is a correction factor for my macbook (maybe also everywhere else) where I don't understand why I can't calculate the time of the first keyframe without it

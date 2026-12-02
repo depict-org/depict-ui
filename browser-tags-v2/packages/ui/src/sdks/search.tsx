@@ -330,7 +330,7 @@ export class DepictSearch<
             content_search_enabled_: () => this.#content_search_signal[0]() ?? content_search_default,
             instant_results_options_: {
               min_products_to_fetch_,
-              has_sort_or_filters_: createMemo(
+              has_sort_or_filters_: createMemo<boolean>(
                 () => !!(Object.keys(selected_filters_[0]())?.length || current_sorting_[0]())
               ),
             } as const,

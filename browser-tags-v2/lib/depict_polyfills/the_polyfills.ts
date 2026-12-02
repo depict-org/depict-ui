@@ -43,7 +43,7 @@ import { implementation as endsWithPolyfill } from "string.prototype.endswith";
 import { implementation as includesPolyfill } from "string.prototype.includes";
 import { is_native } from "./is_native";
 import "proxy-polyfill/proxy.min.js"; // proxy polyfill
-import "./event_target.ts";
+import "./event_target";
 import { polyfill_aev_once_if_needed } from "./add_event_listener_once";
 import { ResizeObserver, ResizeObserverEntry, ResizeObserverSize } from "@juggle/resize-observer";
 import polyfill_template_element from "./template";

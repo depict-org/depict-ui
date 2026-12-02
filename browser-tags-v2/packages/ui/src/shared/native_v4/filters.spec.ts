@@ -13,7 +13,7 @@ import {
   v3_filters_to_filter_by,
   v3_sort_to_native,
 } from "./filters";
-import type { Facet } from "./v4_types";
+import type { Facet } from "@depict-ai/v4-types";
 
 // Most cases are realtime's own facade tests (v4/worker/src/facade/v3Browse.test.ts), so the browser and the facade
 // translate the same v3 filters to the same filter_by.

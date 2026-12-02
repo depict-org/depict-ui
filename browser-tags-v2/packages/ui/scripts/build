@@ -76,5 +76,5 @@ node $SCRIPT_DIR/../../../build_scripts/organise_transpiled_package_exports.cjs 
 # typescript understands the exports map for this anyways, but for some reason parcel doesn't understand it just for the locales in this case, so add those fallback files
 echo 'module.exports = require("./ES10/index.cjs");' > "$SCRIPT_DIR"/../locales/index.cjs
 echo 'export * from "./ES10/index.js";' > "$SCRIPT_DIR"/../locales/index.js
-echo 'export type { plp_shared_i18n, search_i18n, category_i18n, Locale } from "./ES10/index.d.ts";
-export { cz, de, en, da, fi, pl, fr, sv, pt, no, nl, es, it } from "./ES10/index.d.ts";'  > "$SCRIPT_DIR"/../locales/index.d.ts
+# Re-export everything, like the index.js fallback above (a hand-picked list here went stale and hid defaultLocale and the regional locales)
+echo 'export * from "./ES10/index";' > "$SCRIPT_DIR"/../locales/index.d.ts

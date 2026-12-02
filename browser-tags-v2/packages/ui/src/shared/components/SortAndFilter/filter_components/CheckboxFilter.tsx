@@ -46,7 +46,7 @@ export function CheckboxFilter({
       ({ field: checking_field, op: checking_op }) => checking_field === field && checking_op === op
     );
   });
-  let form: HTMLFormElement;
+  let form!: HTMLFormElement;
   const checkboxes = createMemo(() => {
     const meta = filter_().meta as ValuesFilterMeta;
     return meta.values.map(

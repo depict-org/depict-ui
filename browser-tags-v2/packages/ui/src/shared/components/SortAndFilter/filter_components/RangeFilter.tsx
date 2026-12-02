@@ -126,8 +126,8 @@ function RangeSelector({
   i18n_: solid_plp_shared_i18n;
   price_formatting_: Accessor<PriceFormatting>;
 }) {
-  let price_input_1: HTMLInputElement;
-  let price_input_2: HTMLInputElement;
+  let price_input_1!: HTMLInputElement;
+  let price_input_2!: HTMLInputElement;
   const [get_current_range] = current_range_;
 
   const pre_price = createMemo(() => price_formatting_().pre_);
@@ -280,7 +280,7 @@ function LinearSlider({
 }) {
   let range_input_1: HTMLInputElement;
   let range_input_2: HTMLInputElement;
-  let clickable_slider: HTMLDivElement;
+  let clickable_slider!: HTMLDivElement;
 
   const [get_current_range, set_current_range] = current_range_;
   const formatRealPrice = (value: number) => {

@@ -9,7 +9,7 @@ import type {
   ListingResponse,
   ListingTreeResponse,
   SuggestResponse,
-} from "./v4_types";
+} from "@depict-ai/v4-types";
 import {
   FacetIndex,
   FilterClause,
