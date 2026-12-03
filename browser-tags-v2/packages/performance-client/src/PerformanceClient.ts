@@ -20,12 +20,12 @@ import {
   get_event_api,
   native_purchase_event,
   queue_native_events,
-  random_string,
 } from "@depict-ai/utilishared";
 import { PurchasedProduct, TrackV2Request } from "@depict-ai/types/api/TrackV2Request";
 import { a2c_selector, product_card_tracking_id_attributes } from "./selectors";
 import { setup_dpq } from "./setup_dpq";
 import { GA4Purchase, ProductCardType, tracking_keys, TrackingKey } from "./types";
+import { generate_event_id } from "./event_id";
 
 export interface Options {
   /** Configure shared SDK tracking before sending events. Defaults to http; both enables the canary socket. */
@@ -274,17 +274,20 @@ export class PerformanceClient {
     }));
 
     if (get_event_api() === "v4") {
-      const event = native_purchase_event(
-        {
-          event_id: random_string(),
-          market: this.market,
-          session_id,
-          transaction_id: data.transaction_id,
-          currency: data.currency,
-          items,
-        },
-        new Date().toISOString()
-      );
+      const eventId = generate_event_id();
+      const event =
+        eventId &&
+        native_purchase_event(
+          {
+            event_id: eventId,
+            market: this.market,
+            session_id,
+            transaction_id: data.transaction_id,
+            currency: data.currency,
+            items,
+          },
+          new Date().toISOString()
+        );
       // A purchase the contract can't take (a bad currency, say) still goes to v3 below.
       if (event && queue_native_events(this.merchant, [event]) !== false) return;
     }

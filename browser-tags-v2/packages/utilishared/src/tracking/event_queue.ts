@@ -3,8 +3,8 @@ import { DepictAPIWS } from "./strongwilled_ws_client";
 import { EventApi, NativeEvent, native_merchant, to_native_event } from "./native_events";
 import { base_url } from "../constants";
 import { catchify, report } from "../logging/error";
-import { random_string } from "../utilities/random_string";
 import { add_version_query_params } from "../utilities/version_info";
+import { generate_event_id } from "../utilities/event_id";
 
 /** HTTP is the default; both also sends identical events over a canary socket. */
 export type EventTransport = "http" | "both";
@@ -173,7 +173,7 @@ export function queue_events(payload: depict_payload) {
   let immediate = document.visibilityState === "hidden";
   const ts = new Date().toISOString();
   for (const raw of payload) {
-    const event = { ...raw, deduplication_id: raw.deduplication_id || random_string() };
+    const event = { ...raw, deduplication_id: raw.deduplication_id || generate_event_id() };
     const native = event_api === "v4" ? to_native_event(event, ts) : undefined;
     const json = JSON.stringify(native ? native.event : event);
     const queued = native

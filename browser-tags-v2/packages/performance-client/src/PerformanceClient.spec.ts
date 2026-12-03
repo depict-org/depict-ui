@@ -1,3 +1,7 @@
+import { randomUUID, webcrypto } from "node:crypto";
+
+Object.defineProperty(crypto, "randomUUID", { configurable: true, value: randomUUID });
+
 const set_event_api = jest.fn();
 const get_event_api = jest.fn(() => "v3");
 const queue_native_events = jest.fn((_merchant: string, _events: unknown[]) => true as boolean | undefined);
@@ -29,7 +33,6 @@ jest.mock(
     get_event_api,
     native_purchase_event: (...args: unknown[]) => native_purchase_event(...args),
     queue_native_events,
-    random_string: () => "random",
   }),
   { virtual: true }
 );
@@ -86,7 +89,7 @@ it("sends purchases as a native event on v4", () => {
   client().sendPurchaseEvent(purchase);
   expect(native_purchase_event).toHaveBeenCalledWith(
     {
-      event_id: "random",
+      event_id: expect.any(String),
       market: "se",
       session_id: "session-1",
       transaction_id: "order-1",
@@ -97,6 +100,34 @@ it("sends purchases as a native event on v4", () => {
   );
   expect(queue_native_events).toHaveBeenCalledWith("depictcentra", [native_event]);
   expect(foolproof_send_beacon).not.toHaveBeenCalled();
+});
+
+it("keeps purchase ids secure with native UUIDs or random bytes when Math.random repeats", () => {
+  const random = jest.spyOn(Math, "random").mockReturnValue(0.5);
+  const originalCrypto = Object.getOwnPropertyDescriptor(globalThis, "crypto")!;
+  const getRandomValues = webcrypto.getRandomValues.bind(webcrypto);
+  try {
+    get_event_api.mockReturnValue("v4");
+    const performanceClient = client();
+    for (const runtime of [{ randomUUID, getRandomValues }, { getRandomValues }, undefined]) {
+      Object.defineProperty(globalThis, "crypto", { configurable: true, value: runtime });
+      if (!runtime) {
+        expect(() => performanceClient.sendPurchaseEvent(purchase)).not.toThrow();
+        expect(foolproof_send_beacon).toHaveBeenCalledTimes(1);
+        continue;
+      }
+      native_purchase_event.mockClear();
+      performanceClient.sendPurchaseEvent(purchase);
+      performanceClient.sendPurchaseEvent(purchase);
+      const eventIds = native_purchase_event.mock.calls.map(([event]) => event.event_id);
+      expect(new Set(eventIds).size).toBe(2);
+      for (const eventId of eventIds)
+        expect(eventId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+    }
+  } finally {
+    Object.defineProperty(globalThis, "crypto", originalCrypto);
+    random.mockRestore();
+  }
 });
 
 it.each([
