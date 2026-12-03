@@ -1,5 +1,9 @@
 /** @jest-environment jsdom */
 
+import { randomUUID, webcrypto } from "node:crypto";
+
+Object.defineProperty(crypto, "randomUUID", { configurable: true, value: randomUUID });
+
 jest.mock("../logging/error", () => ({ ...jest.requireActual("../logging/error"), report: jest.fn() }));
 jest.mock("../logging/dlog", () => ({ dlog: jest.fn(), dwarn: jest.fn() }));
 jest.mock("../logging/sentry_instance", () => ({ Sentry: { withScope: jest.fn() } }));
@@ -323,6 +327,34 @@ describe("api v4", () => {
     (fetch_mock.mock.calls[request][1].body as string).split("\n").map(line => JSON.parse(line));
 
   beforeEach(() => queue.set_event_api("v4"));
+
+  it("keeps queued ids secure with native UUIDs or random bytes when Math.random repeats", () => {
+    jest.spyOn(Math, "random").mockReturnValue(0.5);
+    const originalCrypto = Object.getOwnPropertyDescriptor(globalThis, "crypto")!;
+    const getRandomValues = webcrypto.getRandomValues.bind(webcrypto);
+    try {
+      for (const runtime of [{ randomUUID, getRandomValues }, { getRandomValues }, undefined]) {
+        Object.defineProperty(globalThis, "crypto", { configurable: true, value: runtime });
+        if (!runtime) {
+          expect(queue.queue_events([{ ...context, type: "click" }])).toBe(true);
+          continue;
+        }
+        fetch_mock.mockClear();
+        transmission.send_depict_unfiltered([
+          { ...context, type: "element_visible", recommendation_id: RECS_ID },
+          { ...context, type: "element_visible", recommendation_id: RECS_ID },
+        ]);
+        jest.advanceTimersByTime(250);
+        expect(fetch_mock).toHaveBeenCalledTimes(1);
+        const eventIds = lines().map(event => event.event_id);
+        expect(new Set(eventIds).size).toBe(2);
+        for (const eventId of eventIds)
+          expect(eventId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+      }
+    } finally {
+      Object.defineProperty(globalThis, "crypto", originalCrypto);
+    }
+  });
 
   it("defaults to v3", () => {
     jest.resetModules();
