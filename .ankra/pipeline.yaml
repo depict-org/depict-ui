@@ -1,0 +1,118 @@
+# Ankra shadow of .github/workflows/browser-tags-typecheck.yml, preview-browser-test.yml and the build jobs of preview-browser-deploy.yml and scss-docs-deploy.yml (W4, ci-capacity ankra-pipelines-migration). Manual only: parity replays use --sha.
+apiVersion: ankra.io/v1
+kind: Pipeline
+metadata:
+  name: "depict-ui-ci"
+on:
+  manual: {}
+concurrency:
+  group: "depict-ui-ci-${{ ankra.sha }}"
+workspace:
+  size: "20Gi"
+  mode: "per_step"
+  handoff: "declared"
+stages:
+  - name: "checkout"
+    kind: "checkout"
+    with:
+      fetch_depth: 1
+  # src browser-tags-typecheck.yml:typecheck 03e3acef
+  - name: "typecheck"
+    kind: "run"
+    image: "node:24-bookworm"
+    needs: ["checkout"]
+    network: "egress-https"
+    timeout: "60m"
+    # 4-vCPU job class: a step may use twice its cpu (D3).
+    resources: &c4
+      cpu: "2"
+      memory: "9Gi"
+    workspace:
+      size: "10Gi"
+    env:
+      CI_JOB: "typecheck"
+      CI_LEG: "1"
+    run: &job |
+      # A private clone per step: on a shared workspace (step workspaces off) the legs would otherwise share node_modules.
+      set -eu
+      W=/workspace/.steps/$ANKRA_STEP_ID
+      git -c advice.detachedHead=false clone -q -u "git -c safe.directory=/workspace/.git upload-pack" /workspace "$W"
+      export W HOME="$W/.home" TMPDIR="$W/.tmp" RUNNER_TEMP="$W/.tmp" CI=true GITHUB_ACTIONS=true GITHUB_SHA="$ANKRA_CHECKOUT_SHA" GITHUB_WORKSPACE="$W"
+      mkdir -p "$HOME" "$TMPDIR" "$W/.tools"
+      cat > "$TMPDIR/job.sh" <<'EOF'
+      set -e
+      trap '[ ! -d "$W/.test-results" ] || { mkdir -p /workspace/.test-results; cp -R "$W/.test-results/." /workspace/.test-results/; }' EXIT
+      case "$CI_JOB" in
+      typecheck)
+        (cd browser-tags-v2 && yarn install --immutable && yarn build_packages && yarn typecheck);;
+      preview-browser-test)
+        (cd preview_browser && node --test 'src/**/*.test.ts');;
+      preview-browser-build)
+        corepack enable --install-directory "$W/.tools"
+        export PATH="$W/.tools:$PATH"
+        cd preview_browser
+        yarn install --immutable
+        yarn build
+        PORT=3000 yarn start &
+        SERVER_PID=$!
+        for _ in $(seq 1 30); do
+          curl -fs http://localhost:3000/ -o .output/public/index.html && break
+          sleep 1
+        done
+        kill "$SERVER_PID" || true
+        test -s .output/public/index.html
+        grep -q "<script" .output/public/index.html
+        ! grep -q "localhost" .output/public/index.html;;
+      scss-docs-build)
+        corepack enable --install-directory "$W/.tools"
+        export PATH="$W/.tools:$PATH"
+        (cd browser-tags-v2 && yarn install --immutable && yarn build_scss_docs && test -f packages/plp-styling/sassdoc/index.html);;
+      *) echo "STOP: unknown CI_JOB $CI_JOB"; exit 1;;
+      esac
+      EOF
+      cd "$W" && exec bash "$TMPDIR/job.sh"
+  # src preview-browser-test.yml:test 03e3acef
+  - name: "preview-browser-test"
+    kind: "run"
+    image: "node:24-bookworm"
+    needs: ["checkout"]
+    network: "egress-https"
+    timeout: "60m"
+    # 2-vCPU job class: a step may use twice its cpu (D3).
+    resources: &c2
+      cpu: "1"
+      memory: "7Gi"
+    workspace:
+      size: "10Gi"
+    env:
+      CI_JOB: "preview-browser-test"
+      CI_LEG: "1"
+    run: *job
+  # src preview-browser-deploy.yml:build 03e3acef (its deploy job stays on GHA)
+  - name: "preview-browser-build"
+    kind: "run"
+    image: "node:21-bookworm"
+    needs: ["checkout"]
+    network: "egress-https"
+    timeout: "60m"
+    resources: *c4
+    workspace:
+      size: "10Gi"
+    env:
+      CI_JOB: "preview-browser-build"
+      CI_LEG: "1"
+    run: *job
+  # src scss-docs-deploy.yml:build 03e3acef (its deploy job stays on GHA)
+  - name: "scss-docs-build"
+    kind: "run"
+    image: "node:24-bookworm"
+    needs: ["checkout"]
+    network: "egress-https"
+    timeout: "60m"
+    resources: *c4
+    workspace:
+      size: "10Gi"
+    env:
+      CI_JOB: "scss-docs-build"
+      CI_LEG: "1"
+    run: *job
