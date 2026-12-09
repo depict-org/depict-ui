@@ -5,6 +5,8 @@ import { base_url } from "../constants";
 import { catchify, report } from "../logging/error";
 import { add_version_query_params } from "../utilities/version_info";
 import { generate_event_id } from "../utilities/event_id";
+import { get_analytics_consent, when_analytics_consented } from "./analytics_consent";
+import { get_session_id } from "./depict_tracking";
 
 /** HTTP is the default; both also sends identical events over a canary socket. */
 export type EventTransport = "http" | "both";
@@ -45,6 +47,8 @@ export function get_event_api(): EventApi {
 }
 
 function send_beacon(url: string, body: string) {
+  // Reached from a failed request's fallback, which can run after a withdrawal.
+  if (get_analytics_consent() !== "granted") return;
   try {
     if (!navigator.sendBeacon(url, new Blob([body], { type: "text/plain" }))) {
       report(new Error("Event beacon was not queued"), "warning");
@@ -68,6 +72,8 @@ function check_native_response(response: Response, url: string) {
 }
 
 function send_batch(url: string, body: string, retried = false, native = false) {
+  // Batched impressions and retries leave after the gate was passed; a withdrawal in between must still stop them.
+  if (get_analytics_consent() !== "granted") return;
   let request: Promise<Response>;
   try {
     request = fetch(url, {
@@ -154,10 +160,17 @@ function schedule(immediate: boolean) {
   }
 }
 
+/** The socket resends an unacknowledged event on its own timer, so each resend checks consent again. */
+class ConsentedCanarySocket extends DepictAPIWS {
+  async send(...args: Parameters<WebSocket["send"]>) {
+    if (get_analytics_consent() === "granted") return super.send(...args);
+  }
+}
+
 const send_canary = /*@__PURE__*/ catchify(
   (json: string) => {
     if (typeof WebSocket !== "function") return;
-    socket ||= new DepictAPIWS("wss://ws.depict.ai/ws/create-events");
+    socket ||= new ConsentedCanarySocket("wss://ws.depict.ai/ws/create-events");
     const event = JSON.parse(json);
     socket.ensure_sent({ id: event.deduplication_id, event }).catch(error => report(error, "warning"));
   },
@@ -165,46 +178,60 @@ const send_canary = /*@__PURE__*/ catchify(
   "warning"
 );
 
+/**
+ * Queues v3 events for sending, or for V4 when `set_event_api("v4")` was called. Runs only with analytics consent:
+ * events wait in page memory until the shopper answers and are dropped on a refusal. Returns false if an event is too
+ * large to send.
+ */
 export function queue_events(payload: depict_payload) {
   if (process.env.DEPICT === "false" || typeof document === "undefined") return;
-  listen();
-
-  let accepted = true;
-  let immediate = document.visibilityState === "hidden";
+  // Taken before the gate so a V4 event keeps the time it happened, even when it waits for consent.
   const ts = new Date().toISOString();
-  for (const raw of payload) {
-    const event = { ...raw, deduplication_id: raw.deduplication_id || generate_event_id() };
-    const native = event_api === "v4" ? to_native_event(event, ts) : undefined;
-    const json = JSON.stringify(native ? native.event : event);
-    const queued = native
-      ? enqueue(v4_url(native.merchant), json, true, event.type)
-      : enqueue(v3_url(), json, false, event.type);
-    if (!queued) {
-      accepted = false;
-      continue;
+  let accepted = true;
+  when_analytics_consented(() => {
+    listen();
+    let immediate = document.visibilityState === "hidden";
+    for (const raw of payload) {
+      const event = {
+        ...raw,
+        // "" means the event was built before consent; fill it with the id minted at the yes.
+        session_id: raw.session_id === "" ? get_session_id() : raw.session_id,
+        deduplication_id: raw.deduplication_id || generate_event_id(),
+      };
+      const native = event_api === "v4" ? to_native_event(event, ts) : undefined;
+      const json = JSON.stringify(native ? native.event : event);
+      const queued = native
+        ? enqueue(v4_url(native.merchant), json, true, event.type)
+        : enqueue(v3_url(), json, false, event.type);
+      if (!queued) {
+        accepted = false;
+        continue;
+      }
+      immediate ||= event.type !== "element_visible";
+      // The canary socket is v3's; an event sent to V4 isn't mirrored there.
+      if (transport === "both" && !native) send_canary(json);
     }
-    immediate ||= event.type !== "element_visible";
-    // The canary socket is v3's; an event sent to V4 isn't mirrored there.
-    if (transport === "both" && !native) send_canary(json);
-  }
-
-  schedule(immediate);
+    schedule(immediate);
+  });
   return accepted;
 }
 
 /**
  * Sends native V4 events for `merchant` right away (with whatever else is queued), with the same retries and
- * beacon fallback as v3 events. Returns false if the merchant isn't one V4 accepts or an event is too large.
+ * beacon fallback as v3 events. Runs only with analytics consent, like `queue_events`. Returns false if the merchant
+ * isn't one V4 accepts or an event is too large.
  */
 export function queue_native_events(merchant: string, events: NativeEvent[]) {
   if (process.env.DEPICT === "false" || typeof document === "undefined") return;
   const path_merchant = native_merchant(merchant);
   if (!path_merchant) return false;
-  listen();
   let accepted = true;
-  for (const event of events) {
-    accepted = enqueue(v4_url(path_merchant), JSON.stringify(event), true, event.type) && accepted;
-  }
-  schedule(true);
+  when_analytics_consented(() => {
+    listen();
+    for (const event of events) {
+      accepted = enqueue(v4_url(path_merchant), JSON.stringify(event), true, event.type) && accepted;
+    }
+    schedule(true);
+  });
   return accepted;
 }

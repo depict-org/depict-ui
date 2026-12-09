@@ -33,6 +33,8 @@ jest.mock(
     get_event_api,
     native_purchase_event: (...args: unknown[]) => native_purchase_event(...args),
     queue_native_events,
+    when_analytics_consented: (send: () => void) => send(),
+    set_analytics_consent: jest.fn(),
   }),
   { virtual: true }
 );

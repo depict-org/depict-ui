@@ -6,6 +6,9 @@ on:
       - "browser-tags-v2/packages/ui/**"
       - "browser-tags-v2/packages/utilishared/**"
       - "browser-tags-v2/packages/plp-styling/**"
+      - "browser-tags-v2/packages/performance-client/**"
+      - "browser-tags-v2/packages/js-ui/**"
+      - "browser-tags-v2/packages/react-ui/**"
       - "browser-tags-v2/testcafe/content-cards/**"
       - "browser-tags-v2/package.json"
       - "browser-tags-v2/yarn.lock"
@@ -16,6 +19,9 @@ on:
       - "browser-tags-v2/packages/ui/**"
       - "browser-tags-v2/packages/utilishared/**"
       - "browser-tags-v2/packages/plp-styling/**"
+      - "browser-tags-v2/packages/performance-client/**"
+      - "browser-tags-v2/packages/js-ui/**"
+      - "browser-tags-v2/packages/react-ui/**"
       - "browser-tags-v2/testcafe/content-cards/**"
       - "browser-tags-v2/package.json"
       - "browser-tags-v2/yarn.lock"
@@ -43,6 +49,8 @@ jobs:
       - run: yarn workspace @depict-ai/utilishared build
       - name: Test content card calculations
         run: yarn jest --config packages/ui/jest.config.json --runTestsByPath packages/ui/src/shared/components/PLPResults/create_content_blocks.spec.ts --runInBand
+      - name: Test tracking consent
+        run: yarn jest --config jest.config.json --runTestsByPath packages/utilishared/src/tracking/analytics_consent.spec.ts packages/utilishared/src/tracking/event_queue.spec.ts packages/performance-client/src/PerformanceClient.spec.ts packages/ui/src/shared/DepictAPI.spec.ts --runInBand
       - name: Build the browser fixture
         run: yarn node testcafe/content-cards/build.mjs
       - uses: browser-actions/setup-chrome@v1

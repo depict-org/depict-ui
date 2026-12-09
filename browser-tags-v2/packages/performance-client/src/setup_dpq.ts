@@ -1,3 +1,4 @@
+import { set_analytics_consent } from "@depict-ai/utilishared";
 import { PerformanceClient } from "./PerformanceClient";
 import { DepictObject, EventName, GA4Purchase } from "./types";
 
@@ -90,6 +91,15 @@ const event_handler = (dpc: PerformanceClient, eventName: EventName, eventData: 
     }
 
     dpc.sendPurchaseEvent(eventData);
+    return;
+  }
+
+  if (eventName === "setConsent") {
+    const analytics = eventData?.analytics;
+    if (analytics !== true && analytics !== false && analytics !== null) {
+      throw new Error("setConsent event requires an object like { analytics: true | false | null }");
+    }
+    set_analytics_consent(analytics);
     return;
   }
 

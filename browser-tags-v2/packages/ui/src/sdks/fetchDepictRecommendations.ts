@@ -4,7 +4,7 @@ import {
   dlog,
   dwarn,
   fetch_retry,
-  get_session_id,
+  consented_session_id,
   ModernDisplay,
   snakeCasifyObject,
 } from "@depict-ai/utilishared";
@@ -85,7 +85,9 @@ export async function fetchDepictRecommendations<T extends ModernDisplay = Moder
   delete cleaned_up_options.headers;
   delete cleaned_up_options.product_id;
   delete cleaned_up_options.api;
-  cleaned_up_options.session_id ||= get_session_id();
+  const session_id = consented_session_id(cleaned_up_options.session_id);
+  if (session_id) cleaned_up_options.session_id = session_id;
+  else delete cleaned_up_options.session_id;
   if (product_id && !cleaned_up_options.product_ids) {
     cleaned_up_options.product_ids = [product_id];
   }

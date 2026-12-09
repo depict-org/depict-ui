@@ -65,11 +65,14 @@ export {
   depict_add_to_cart,
   set_session_id_fn,
   get_session_id,
+  consented_session_id,
   get_cookie,
   get_tracking_event_context_data,
 } from "./tracking/depict_tracking";
 export type { TrackingEventContextData } from "./tracking/depict_tracking";
 export type { depict_payload, noisy_depict_payload, depict_body, event_types } from "./tracking/depict_transmission";
+export { get_analytics_consent, set_analytics_consent, when_analytics_consented } from "./tracking/analytics_consent";
+export type { AnalyticsConsent } from "./tracking/analytics_consent";
 export { set_event_transport, set_event_api, get_event_api, queue_native_events } from "./tracking/event_queue";
 export type { EventTransport } from "./tracking/event_queue";
 export { native_purchase_event, to_native_event } from "./tracking/native_events";
@@ -81,7 +84,6 @@ export {
   send_depict_unfiltered,
   send_websocket,
 } from "./tracking/depict_transmission";
-export { create_ga_queue, make_tracker_send_to_depict } from "./tracking/ga_redirection";
 export {
   send_impression_event,
   impression_track_element,

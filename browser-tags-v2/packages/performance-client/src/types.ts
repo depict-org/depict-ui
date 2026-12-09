@@ -69,4 +69,4 @@ export interface GA4PurchaseItem {
   [additional: string]: unknown;
 }
 
-export type EventName = "purchase" | "addToCart" | "setMarket" | "setProductId" | "setSessionId";
+export type EventName = "purchase" | "addToCart" | "setMarket" | "setProductId" | "setSessionId" | "setConsent";

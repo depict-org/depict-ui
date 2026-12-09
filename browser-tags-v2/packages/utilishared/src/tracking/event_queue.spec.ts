@@ -49,6 +49,7 @@ beforeEach(() => {
   transmission = require("./depict_transmission");
   tracking = require("./depict_tracking");
   queue = require("./event_queue");
+  require("./analytics_consent").set_analytics_consent(true);
   const { DepictAPIWS } = require("./strongwilled_ws_client");
   socket_send = jest.spyOn(DepictAPIWS.prototype, "ensure_sent").mockResolvedValue([]);
 });
@@ -359,6 +360,7 @@ describe("api v4", () => {
   it("defaults to v3", () => {
     jest.resetModules();
     const fresh: typeof import("./event_queue") = require("./event_queue");
+    require("./analytics_consent").set_analytics_consent(true);
     expect(fresh.get_event_api()).toBe("v3");
     fresh.queue_events([{ ...context, type: "click", search_result_id: SEARCH_ID }]);
     expect(fetch_mock.mock.calls[0][0]).toMatch(/\/create-events(\?|$)/);

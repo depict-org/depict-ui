@@ -1,5 +1,6 @@
 import { dlog } from "../logging/dlog";
 import { catchify } from "../logging/error";
+import { get_analytics_consent } from "./analytics_consent";
 
 /**
  * Adds an event listener to a given element (example: recommendation link) which adds the provided product_id and recommendation_id to the 'depict' localStorage object
@@ -24,7 +25,9 @@ export function bind_tracking_to_link(
     a_element?.depict_tracked?.product_id != product_id
   ) {
     const listener = (e: Event) => {
-      localStorage.setItem(`depict_attribution_${product_id}`, recommendation_id);
+      if (get_analytics_consent() === "granted") {
+        localStorage.setItem(`depict_attribution_${product_id}`, recommendation_id);
+      }
       if (additional_listener) {
         additional_listener(e, product_id, recommendation_id);
       }
@@ -83,7 +86,7 @@ export async function bind_to_a2c_button(
       const product_id = await get_product_id(undefined, e);
       if (product_id) {
         const item_name = `depict_attribution_${product_id}`;
-        const recommendation_id = localStorage.getItem(item_name);
+        const recommendation_id = get_analytics_consent() === "granted" ? localStorage.getItem(item_name) : null;
         if (recommendation_id) {
           localStorage.removeItem(item_name);
           tracking_fn(product_id, recommendation_id, false, e);
