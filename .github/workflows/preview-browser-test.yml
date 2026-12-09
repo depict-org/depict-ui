@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: depot-ubuntu-24.04
+    runs-on: ovh-ubuntu-24.04
     defaults:
       run:
         working-directory: preview_browser

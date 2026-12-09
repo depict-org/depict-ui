@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ovh-ubuntu-24.04-4
     steps:
       - name: Check the title format
         env:
