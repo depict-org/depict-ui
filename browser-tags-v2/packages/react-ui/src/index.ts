@@ -37,6 +37,8 @@ export type { DisplayTransformers } from "@depict-ai/ui";
 export type { DepictProductCardProps, DepictProductCard } from "./types";
 export type { Locale } from "@depict-ai/ui/locales";
 
+export { set_analytics_consent as setAnalyticsConsent } from "@depict-ai/utilishared";
+
 export { version };
 export { Navigation } from "./navigation";
 

@@ -114,6 +114,9 @@ export function useSearchField(): UseSearchFieldReturn {
 
 export function openModal() {}
 
+/** Consent only matters in the browser; the server never stores an id or sends an event. */
+export function setAnalyticsConsent(granted: boolean | null) {}
+
 export function useSearchModal(): UseSearchModalReturn {
   return {
     open: () => {},

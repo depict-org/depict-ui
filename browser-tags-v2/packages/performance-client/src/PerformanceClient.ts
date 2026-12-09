@@ -20,6 +20,7 @@ import {
   get_event_api,
   native_purchase_event,
   queue_native_events,
+  when_analytics_consented,
 } from "@depict-ai/utilishared";
 import { PurchasedProduct, TrackV2Request } from "@depict-ai/types/api/TrackV2Request";
 import { a2c_selector, product_card_tracking_id_attributes } from "./selectors";
@@ -207,9 +208,6 @@ export class PerformanceClient {
    * Sends a tracking event to depict
    */
   #sendTrackingEvent(payload: depict_body) {
-    // Todo. check consent. For some events, delay until consent decision, with possible timeout.
-    // For others, decide immediately based on current consent. (We shouldn't track a long history of events from before the user consented)
-    // If no consent, don't send at all, or send anonymous? I think the latter is valid, since no ID in cookie or localStorage.
     send_depict_unfiltered([{ ...payload, ...this.#getContextData() }], true);
   }
   /**
@@ -262,52 +260,57 @@ export class PerformanceClient {
    * Sends a Purchase Event to Depict
    */
   sendPurchaseEvent(data: GA4Purchase) {
-    if (!this.market) {
+    const { market } = this;
+    if (!market) {
       throw Error("Market not set");
     }
 
-    const { session_id } = this.#getContextData();
-    const items: PurchasedProduct[] = data.items.map(item => ({
-      sku: item.item_id,
-      price: item.price,
-      quantity: item.quantity,
-    }));
+    const observed_at = new Date().toISOString();
+    // Inside the gate so the id is read when the purchase is actually sent.
+    when_analytics_consented(() => {
+      const { session_id } = this.#getContextData();
+      const items: PurchasedProduct[] = data.items.map(item => ({
+        sku: item.item_id,
+        price: item.price,
+        quantity: item.quantity,
+      }));
 
-    if (get_event_api() === "v4") {
-      const eventId = generate_event_id();
-      const event =
-        eventId &&
-        native_purchase_event(
+      if (get_event_api() === "v4") {
+        const eventId = generate_event_id();
+        const event =
+          eventId &&
+          native_purchase_event(
+            {
+              event_id: eventId,
+              market,
+              session_id,
+              transaction_id: data.transaction_id,
+              currency: data.currency,
+              items,
+            },
+            observed_at
+          );
+        // A purchase the contract can't take (a bad currency, say) still goes to v3 below.
+        if (event && queue_native_events(this.merchant, [event]) !== false) return;
+      }
+
+      const request: TrackV2Request = {
+        events: [
           {
-            event_id: eventId,
-            market: this.market,
+            event_type: "purchase",
             session_id,
             transaction_id: data.transaction_id,
             currency: data.currency,
-            items,
+            // This "At least one item" interface is too cumbersome to expose to end users, they get a plain array typing instead.
+            products: items as [PurchasedProduct, ...PurchasedProduct[]],
           },
-          new Date().toISOString()
-        );
-      // A purchase the contract can't take (a bad currency, say) still goes to v3 below.
-      if (event && queue_native_events(this.merchant, [event]) !== false) return;
-    }
+        ],
+        tenant: this.merchant,
+        market,
+      };
 
-    const request: TrackV2Request = {
-      events: [
-        {
-          event_type: "purchase",
-          session_id,
-          transaction_id: data.transaction_id,
-          currency: data.currency,
-          // This "At least one item" interface is too cumbersome to expose to end users, they get a plain array typing instead.
-          products: items as [PurchasedProduct, ...PurchasedProduct[]],
-        },
-      ],
-      tenant: this.merchant,
-      market: this.market,
-    };
-
-    foolproof_send_beacon(base_url + "/v2/create-events", request);
+      foolproof_send_beacon(base_url + "/v2/create-events", request);
+    });
   }
   /**
    * Update the market used for tracking events

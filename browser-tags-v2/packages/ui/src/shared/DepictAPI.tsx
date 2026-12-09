@@ -6,7 +6,7 @@ import {
   dlog,
   dwarn,
   fetch_retry,
-  get_session_id,
+  consented_session_id,
   make_url_with_query_params,
   ModernDisplay,
   sort_obj,
@@ -148,7 +148,9 @@ export class DepictAPI<
     input_req: T
   ) => {
     const request = { ...input_req };
-    request.session_id ??= this.#get_session_id?.() || get_session_id();
+    const id = consented_session_id(request.session_id ?? this.#get_session_id?.());
+    if (id) request.session_id = id;
+    else delete request.session_id;
     return request;
   };
 

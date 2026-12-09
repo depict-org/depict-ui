@@ -1,6 +1,13 @@
 /** @jsxImportSource solid-js */
 import { modal_opener } from "../../../search/helper_functions/modal_opener";
-import { add_version_query_params, base_url, catchify, Display, dwarn, get_session_id } from "@depict-ai/utilishared";
+import {
+  add_version_query_params,
+  base_url,
+  catchify,
+  Display,
+  dwarn,
+  consented_session_id,
+} from "@depict-ai/utilishared";
 import {
   createEffect,
   createMemo,
@@ -36,14 +43,17 @@ export function ShopTheLookButton<T extends Display>(props: ShopTheLookButtonPro
 
 function ActualShopTheLookButton<T extends Display>(props: ShopTheLookButtonProps<T>) {
   const [products_to_shop_] = createResource(
-    () => ({
-      merchant: props.merchant,
-      market: props.market,
-      locale: props.locale,
-      product_ids: [props.productId],
-      type: "shop_the_look",
-      session_id: get_session_id(),
-    }),
+    () => {
+      const session_id = consented_session_id();
+      return {
+        merchant: props.merchant,
+        market: props.market,
+        locale: props.locale,
+        product_ids: [props.productId],
+        type: "shop_the_look",
+        ...(session_id && { session_id }),
+      };
+    },
     async (request: RecommendRequestV3) => {
       const response = await fetch(add_version_query_params(`${base_url}/v3/shop-the-look`), {
         method: "POST",

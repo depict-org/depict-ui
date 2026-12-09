@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { set_analytics_consent } from "@depict-ai/utilishared";
 import { DepictAPI } from "./DepictAPI";
 import * as IdTypes from "../category_listing/IdTypes";
 
@@ -11,6 +12,7 @@ const base = { merchant: "demo", market: "se", locale: "sv_SE", session_id: "s1"
 beforeEach(() => {
   fetch_mock = jest.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>();
   globalThis.fetch = fetch_mock as unknown as typeof fetch;
+  set_analytics_consent(true);
 });
 
 describe("DepictAPI (v3)", () => {

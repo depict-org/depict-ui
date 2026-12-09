@@ -27,6 +27,7 @@ export { embedded_num_products as EmbeddedNumProducts, CategoryTitle } from "@de
 export type { DisplayTransformers } from "@depict-ai/ui";
 
 export { DPC } from "@depict-ai/dpc";
+export { set_analytics_consent as setAnalyticsConsent } from "@depict-ai/utilishared";
 
 export { version };
 add_to_version_info("js-ui", version);
