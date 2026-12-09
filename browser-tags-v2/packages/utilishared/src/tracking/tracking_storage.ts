@@ -8,7 +8,7 @@ const ID_KEY = "_dep_id";
 const CREATED_KEY = "_dep_id_created";
 const ATTRIBUTION_PREFIX = "depict_attribution_";
 /** 13 months: an id is replaced this long after it was created, however often the shopper returns. */
-export const ID_MAX_AGE_MS = 395 * 24 * 60 * 60 * 1000;
+const ID_MAX_AGE_MS = 395 * 24 * 60 * 60 * 1000;
 
 function is_fresh(created: unknown) {
   const created_ms = Number(created);
@@ -28,9 +28,8 @@ function read_cookies() {
 // Older versions wrote _dep_id without a path, so it may sit at any parent folder of the current page.
 function expire_cookies() {
   const paths = ["/"];
-  for (const folder of location.pathname.split("/").filter(Boolean)) {
-    paths.push(paths.length === 1 ? `/${folder}` : `${paths[paths.length - 1]}/${folder}`);
-  }
+  let prefix = "";
+  for (const folder of location.pathname.split("/").filter(Boolean)) paths.push((prefix += `/${folder}`));
   for (const name of [ID_KEY, CREATED_KEY]) {
     for (const path of paths) document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=${path}`;
   }

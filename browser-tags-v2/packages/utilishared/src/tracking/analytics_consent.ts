@@ -45,7 +45,7 @@ function refresh(): AnalyticsConsent {
   if (typeof window === "undefined") return "unknown";
   if (!listening) {
     listening = true;
-    for (const event of TOOL_EVENTS) window.addEventListener(event, refresh_on_event);
+    for (const event of TOOL_EVENTS) window.addEventListener(event, refresh);
   }
   const next = detect();
   if (next === answer) return answer;
@@ -59,8 +59,6 @@ function refresh(): AnalyticsConsent {
   }
   return answer;
 }
-
-const refresh_on_event = () => refresh();
 
 /** The shopper's analytics answer right now. Checks the merchant's own answer and the page's consent tool every time it is called. */
 export function get_analytics_consent(): AnalyticsConsent {
