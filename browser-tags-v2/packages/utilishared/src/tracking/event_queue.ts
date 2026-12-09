@@ -47,6 +47,8 @@ export function get_event_api(): EventApi {
 }
 
 function send_beacon(url: string, body: string) {
+  // Reached from a failed request's fallback, which can run after a withdrawal.
+  if (get_analytics_consent() !== "granted") return;
   try {
     if (!navigator.sendBeacon(url, new Blob([body], { type: "text/plain" }))) {
       report(new Error("Event beacon was not queued"), "warning");

@@ -180,6 +180,20 @@ describe("a withdrawal stops sends that already passed the gate", () => {
     expect(beacon_mock).not.toHaveBeenCalled();
   });
 
+  it("does not fall back to a beacon when the retry fails after the withdrawal", async () => {
+    let fail_retry!: (error: Error) => void;
+    fetch_mock
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockReturnValueOnce(new Promise((_, reject) => (fail_retry = reject)));
+    queue.queue_events([{ type: "click", session_id: "s1" }]);
+    await settle();
+    expect(fetch_mock).toHaveBeenCalledTimes(2);
+    consent.set_analytics_consent(false);
+    fail_retry(new Error("offline"));
+    await settle();
+    expect(beacon_mock).not.toHaveBeenCalled();
+  });
+
   it("stops the canary socket from resending an unacknowledged event", async () => {
     const socket_send = jest.fn();
     socket_mock.mockImplementation(() => ({ readyState: 1, addEventListener: jest.fn(), send: socket_send }));
