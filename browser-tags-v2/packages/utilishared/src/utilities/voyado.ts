@@ -1,10 +1,7 @@
 import { catchify } from "../logging/error";
-import { get_session_id, set_session_id_fn } from "../tracking/depict_tracking";
+import { set_session_id_fn } from "../tracking/depict_tracking";
 
-const get_voyado_id = () => {
-  const va = /\b_vaI=([^;]+)/.exec(document.cookie)?.[1];
-  return va || get_session_id();
-};
+const get_voyado_id = () => /\b_vaI=([^;]+)/.exec(document.cookie)?.[1] || "";
 
 /**
  * Uses the default Voyado ID that is used in Voyado email recommendations.

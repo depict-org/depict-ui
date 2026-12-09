@@ -2,6 +2,7 @@ import { catchify } from "../logging/error";
 import { dlog } from "../logging/dlog";
 import { Sentry } from "../logging/sentry_instance";
 import { queue_events } from "./event_queue";
+import { when_analytics_consented } from "./analytics_consent";
 
 export type event_types = "page_view" | "click" | "add_to_cart" | "purchase" | "element_visible";
 
@@ -64,7 +65,7 @@ export const send_depict_unfiltered = /*@__PURE__*/ c(
   (payload: depict_payload, use_ws = true): boolean | Promise<void> | undefined => queue_events(payload)
 );
 
-export const foolproof_send_beacon = /*@__PURE__*/ c((url: string, payload: { [key: string]: any }) => {
+function send_beacon_now(url: string, payload: { [key: string]: any }) {
   const payload_json = JSON.stringify(payload);
   let success = false;
   dlog(`Attempting to send (beacon)`, payload);
@@ -102,6 +103,15 @@ export const foolproof_send_beacon = /*@__PURE__*/ c((url: string, payload: { [k
         });
     }
   }
+  return success;
+}
+
+/** Sends `payload` to `url` as a beacon. Runs only with analytics consent; returns false when the send waits for consent or is dropped. */
+export const foolproof_send_beacon = /*@__PURE__*/ c((url: string, payload: { [key: string]: any }) => {
+  let success = false;
+  when_analytics_consented(() => {
+    success = send_beacon_now(url, payload);
+  });
   return success;
 });
 

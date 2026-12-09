@@ -1,54 +1,33 @@
 import { noisy_depict_payload, send_depict } from "./depict_transmission";
-import { random_string } from "../utilities/random_string";
-import { catchify as c, report } from "../logging/error";
-import { Sentry } from "../logging/sentry_instance";
-import { dlog } from "../logging/dlog";
+import { catchify as c } from "../logging/error";
+import { get_analytics_consent } from "./analytics_consent";
+import { read_or_mint_stored_id } from "./tracking_storage";
 
-export let get_session_id = () => {
+let custom_session_id_fn: (() => string) | undefined;
+
+/**
+ * The shopper's id for tracking. Returns "server" on the server and "" unless analytics consent is granted.
+ * Otherwise returns the id from the function set with `set_session_id_fn`, or Depict's own stored id.
+ */
+export function get_session_id(): string {
   if (typeof document === "undefined") return "server";
-  let id = "";
-  let localstorage_error: Error;
-  let cookie_error: Error;
-  try {
-    // localStorage._dep_id also accessed directly by depict-purchase-tracking Shopify web pixel
-    id = localStorage._dep_id ||= random_string();
-  } catch (e) {
-    dlog("Can't use localStorage", e);
-    localstorage_error = e;
-  }
-  if (!id) {
-    try {
-      const get_cookie_id = () =>
-        (
-          document.cookie.split(";").reduce((res, c) => {
-            const [key, val] = c.trim().split("=").map(decodeURIComponent);
-            return Object.assign(res, { [key]: val });
-          }, {}) as { [key: string]: any }
-        )._dep_id;
-      id = get_cookie_id();
-      if (!id) {
-        document.cookie = `_dep_id=${random_string()}; expires=Fri, 31 Dec 9999 23:59:59 GMT`;
-        id = get_cookie_id();
-      }
-    } catch (e) {
-      report(e, "warning");
-      cookie_error = e;
-    }
-    Sentry.withScope(function (scope) {
-      scope.setExtra("id", id);
-      scope.setExtra("ls_error", localstorage_error);
-      scope.setExtra("cookie_error", cookie_error);
-      scope.setLevel("error");
-      this.captureMessage(`${id ? "localStorage" : "cookie and localStorage"} failed to hold a value!`);
-    });
-  }
-  if (!id) {
-    id = random_string();
-  }
-  return id;
-};
+  if (get_analytics_consent() !== "granted") return "";
+  return custom_session_id_fn?.() || read_or_mint_stored_id();
+}
 
-export const set_session_id_fn = /*@__PURE__*/ c((newfn: () => string) => (get_session_id = newfn));
+/**
+ * Makes `get_session_id` use your own id, for example one your email tool already knows. The function is called only
+ * when analytics consent is granted. When it returns an empty value, Depict's own id is used.
+ */
+export const set_session_id_fn = /*@__PURE__*/ c((newfn: () => string) => {
+  custom_session_id_fn = newfn;
+});
+
+/** The id to send with a content request: `merchant_session_id` if given, else `get_session_id()`. "" unless analytics consent is granted. */
+export function consented_session_id(merchant_session_id?: string | null): string {
+  if (get_analytics_consent() !== "granted") return "";
+  return merchant_session_id || get_session_id();
+}
 
 export type TrackingEventContextData = {
   session_id: string;
