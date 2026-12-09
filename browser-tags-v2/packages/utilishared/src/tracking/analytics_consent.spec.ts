@@ -87,6 +87,7 @@ describe("nothing is sent or stored without consent", () => {
     queue.queue_native_events("depictcentra", [{ type: "click" } as any]);
     expect(transmission.foolproof_send_beacon("https://api.depict.ai/v2/create-events", { events: [] })).toBe(false);
     expect(tracking.get_session_id()).toBe("");
+    expect(tracking.consented_session_id("merchant-id")).toBe("");
 
     const link = document.createElement("a");
     require("./add_to_cart_through_recbar_tracker").bind_tracking_to_link(link, "p2", "rec-2");
@@ -148,6 +149,53 @@ describe("kept events go out at the yes with the id minted then, and never after
   });
 });
 
+describe("a withdrawal stops sends that already passed the gate", () => {
+  async function settle() {
+    for (let i = 0; i < 6; i++) await Promise.resolve();
+  }
+
+  beforeEach(() => consent.set_analytics_consent(true));
+
+  it("drops a batched impression waiting for the 250 ms timer", () => {
+    queue.queue_events([{ type: "element_visible", session_id: "s1" }]);
+    consent.set_analytics_consent(false);
+    jest.advanceTimersByTime(250);
+    expect(fetch_mock).not.toHaveBeenCalled();
+  });
+
+  it("drops a batched impression flushed on pagehide", () => {
+    queue.queue_events([{ type: "element_visible", session_id: "s1" }]);
+    consent.set_analytics_consent(false);
+    window.dispatchEvent(new Event("pagehide"));
+    expect(fetch_mock).not.toHaveBeenCalled();
+  });
+
+  it("does not retry a failed request", async () => {
+    fetch_mock.mockRejectedValueOnce(new Error("offline"));
+    queue.queue_events([{ type: "click", session_id: "s1" }]);
+    expect(fetch_mock).toHaveBeenCalledTimes(1);
+    consent.set_analytics_consent(false);
+    await settle();
+    expect(fetch_mock).toHaveBeenCalledTimes(1);
+    expect(beacon_mock).not.toHaveBeenCalled();
+  });
+
+  it("stops the canary socket from resending an unacknowledged event", async () => {
+    const socket_send = jest.fn();
+    socket_mock.mockImplementation(() => ({ readyState: 1, addEventListener: jest.fn(), send: socket_send }));
+    queue.set_event_transport("both");
+    queue.queue_events([{ type: "click", session_id: "s1" }]);
+    await settle();
+    expect(socket_send).toHaveBeenCalledTimes(1);
+    consent.set_analytics_consent(false);
+    for (let second = 0; second < 30; second++) {
+      jest.advanceTimersByTime(1000);
+      await settle();
+    }
+    expect(socket_send).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("the id lives 13 months from its creation", () => {
   beforeEach(() => consent.set_analytics_consent(true));
 
@@ -169,6 +217,35 @@ describe("the id lives 13 months from its creation", () => {
     localStorage.setItem("_dep_id", "old-id");
     expect(tracking.get_session_id()).not.toBe("old-id");
     expect(Number(localStorage.getItem("_dep_id_created"))).toBeGreaterThan(0);
+  });
+
+  it("uses Depict's id when use_voyado_id() finds no _vaI cookie", () => {
+    require("../utilities/voyado").use_voyado_id();
+    expect(tracking.get_session_id()).toBe(localStorage.getItem("_dep_id"));
+    expect(localStorage.getItem("_dep_id")).toBeTruthy();
+  });
+
+  it("expires an old path-less cookie from a parent folder and wipes the cookies on a refusal", () => {
+    window.history.pushState({}, "", "/a/b/c");
+    const storage = Object.getOwnPropertyDescriptor(window, "localStorage")!;
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get() {
+        throw new Error("blocked");
+      },
+    });
+    try {
+      document.cookie = "_dep_id=old-id; path=/a/b";
+      const id = tracking.get_session_id();
+      expect(id).not.toBe("old-id");
+      expect(document.cookie.match(/_dep_id=/g)).toHaveLength(1);
+      expect(tracking.get_session_id()).toBe(id);
+      consent.set_analytics_consent(false);
+      expect(document.cookie).toBe("");
+    } finally {
+      Object.defineProperty(window, "localStorage", storage);
+      window.history.pushState({}, "", "/");
+    }
   });
 
   it("writes the cookie with path=/ and a 13-month expiry when localStorage throws", () => {

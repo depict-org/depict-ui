@@ -78,7 +78,7 @@ it.each(["click", "add_to_cart", "page_view"])("sends %s immediately with keepal
     credentials: "omit",
     headers: { "Content-Type": "text/plain" },
   });
-  expect(events()).toEqual([{ type, session_id: expect.any(String), deduplication_id: expect.any(String) }]);
+  expect(events()).toEqual([{ type, deduplication_id: expect.any(String) }]);
 });
 
 it("batches impressions within 250 ms of the first event", () => {
@@ -138,16 +138,13 @@ it("splits UTF-8 bodies at 48 KiB and keeps event order", () => {
 });
 
 it("accepts exactly 48 KiB but rejects an indivisible oversized event", () => {
-  const event = { type: "click", session_id: "s1", deduplication_id: "fixed", detail: "" };
+  const event = { type: "click", deduplication_id: "fixed", detail: "" };
   event.detail = "x".repeat(48 * 1024 - new Blob([JSON.stringify([event])]).size);
   expect(transmission.send_depict_unfiltered([event])).toBe(true);
   expect(new Blob([fetch_mock.mock.calls[0][1].body]).size).toBe(48 * 1024);
-  expect(
-    transmission.send_depict_unfiltered([
-      { ...event, detail: event.detail + "x" },
-      { type: "click", session_id: "s1" },
-    ])
-  ).toBe(false);
+  expect(transmission.send_depict_unfiltered([{ ...event, detail: event.detail + "x" }, { type: "click" }])).toBe(
+    false
+  );
   expect(fetch_mock).toHaveBeenCalledTimes(2);
   expect(events(1)).toHaveLength(1);
   expect(require("../logging/error").report).toHaveBeenCalledWith(expect.any(Error), "warning", {
@@ -157,8 +154,8 @@ it("accepts exactly 48 KiB but rejects an indivisible oversized event", () => {
 });
 
 it("counts commas and brackets at the batch boundary, including after a flush", () => {
-  const first = { type: "element_visible", session_id: "s1", deduplication_id: "first", detail: "x".repeat(24000) };
-  const second = { type: "element_visible", session_id: "s1", deduplication_id: "second", detail: "" };
+  const first = { type: "element_visible", deduplication_id: "first", detail: "x".repeat(24000) };
+  const second = { type: "element_visible", deduplication_id: "second", detail: "" };
   second.detail = "x".repeat(48 * 1024 - new Blob([JSON.stringify([first, second])]).size);
   transmission.send_depict_unfiltered([first, second]);
   jest.advanceTimersByTime(250);
@@ -307,7 +304,6 @@ it("snapshots input without mutating it and retains filtering", () => {
   expect(events()[0]).toEqual({
     type: "element_visible",
     detail: { value: "before" },
-    session_id: expect.any(String),
     deduplication_id: expect.any(String),
   });
   expect(input).not.toHaveProperty("deduplication_id");

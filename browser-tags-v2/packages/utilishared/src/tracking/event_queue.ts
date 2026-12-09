@@ -5,7 +5,7 @@ import { base_url } from "../constants";
 import { catchify, report } from "../logging/error";
 import { add_version_query_params } from "../utilities/version_info";
 import { generate_event_id } from "../utilities/event_id";
-import { when_analytics_consented } from "./analytics_consent";
+import { get_analytics_consent, when_analytics_consented } from "./analytics_consent";
 import { get_session_id } from "./depict_tracking";
 
 /** HTTP is the default; both also sends identical events over a canary socket. */
@@ -70,6 +70,8 @@ function check_native_response(response: Response, url: string) {
 }
 
 function send_batch(url: string, body: string, retried = false, native = false) {
+  // Batched impressions and retries leave after the gate was passed; a withdrawal in between must still stop them.
+  if (get_analytics_consent() !== "granted") return;
   let request: Promise<Response>;
   try {
     request = fetch(url, {
@@ -156,10 +158,17 @@ function schedule(immediate: boolean) {
   }
 }
 
+/** The socket resends an unacknowledged event on its own timer, so each resend checks consent again. */
+class ConsentedCanarySocket extends DepictAPIWS {
+  async send(...args: Parameters<WebSocket["send"]>) {
+    if (get_analytics_consent() === "granted") return super.send(...args);
+  }
+}
+
 const send_canary = /*@__PURE__*/ catchify(
   (json: string) => {
     if (typeof WebSocket !== "function") return;
-    socket ||= new DepictAPIWS("wss://ws.depict.ai/ws/create-events");
+    socket ||= new ConsentedCanarySocket("wss://ws.depict.ai/ws/create-events");
     const event = JSON.parse(json);
     socket.ensure_sent({ id: event.deduplication_id, event }).catch(error => report(error, "warning"));
   },
@@ -183,7 +192,8 @@ export function queue_events(payload: depict_payload) {
     for (const raw of payload) {
       const event = {
         ...raw,
-        session_id: raw.session_id || get_session_id(),
+        // "" means the event was built before consent; fill it with the id minted at the yes.
+        session_id: raw.session_id === "" ? get_session_id() : raw.session_id,
         deduplication_id: raw.deduplication_id || generate_event_id(),
       };
       const native = event_api === "v4" ? to_native_event(event, ts) : undefined;
