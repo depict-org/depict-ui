@@ -76,6 +76,53 @@ describe("create_depict_api", () => {
 });
 
 describe("NativeDepictAPI", () => {
+  it("returns the failed listing fallback and logs the call once without sending a missing listing id", async () => {
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    fetch_mock.mockResolvedValue(json({}, 400));
+    for (const API of [NativeDepictAPI, DepictAPI]) {
+      const api = new API({});
+      for (const id_type_ of [IdTypes.LISTING_ID, IdTypes.EXTERNAL_ID]) {
+        for (const missing_id of [undefined, null, "", "undefined", "null"]) {
+          const request = { ...base, id_type_, id_to_query_for_: missing_id as unknown as string };
+          error.mockClear();
+          expect(await api.get_listing(request)).toEqual({
+            listing_id: "",
+            listing_type: "category",
+            title: "",
+            slug: "",
+            show_in_breadcrumbs: false,
+            show_in_quicklinks: false,
+            breadcrumbs: [],
+            quick_links: [],
+            image_urls: [],
+            failed: true,
+            content_blocks: [],
+          });
+          expect(fetch_mock).not.toHaveBeenCalled();
+          expect(error.mock.calls).toEqual([
+            ["DepictAPI.get_listing did not send a request because no listing id was provided."],
+          ]);
+
+          error.mockClear();
+          expect(
+            await api.get_listing_products({ ...request, currentListingForTransformer_: Promise.resolve({} as never) })
+          ).toEqual({
+            n_hits: 0,
+            displays: [],
+            sorts: [],
+            filters: [],
+            product_listing_request_id: "error",
+            failed: true,
+          });
+          expect(fetch_mock).not.toHaveBeenCalled();
+          expect(error.mock.calls).toEqual([
+            ["DepictAPI.get_listing_products did not send a request because no listing id was provided."],
+          ]);
+        }
+      }
+    }
+  });
+
   it("searches with a GET on V4 browse, sending only fields the strict contract takes", async () => {
     fetch_mock.mockResolvedValueOnce(json(browse()));
     const q = query();

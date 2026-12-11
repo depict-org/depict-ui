@@ -304,6 +304,19 @@ export class DepictAPI<
     id_to_query_for_?: string;
     id_type_?: typeof IdTypes.LISTING_ID | typeof IdTypes.EXTERNAL_ID;
   }) {
+    // A missing listing id must not become a request for "undefined"/"null" or an unscoped V4 browse.
+    if (
+      (kind_ === "listing" || kind_ === "listing_products") &&
+      (id_to_query_for_ == null ||
+        id_to_query_for_ === "" ||
+        id_to_query_for_ === "undefined" ||
+        id_to_query_for_ === "null")
+    ) {
+      const call = kind_ === "listing" ? "get_listing" : "get_listing_products";
+      console.error(`DepictAPI.${call} did not send a request because no listing id was provided.`);
+      return fallback_response_(input_req_);
+    }
+
     const cache_obj = this.#get_cache_obj_for_endpoint<O>(endpoint_);
     const with_ids = this.#add_ids_to_request(input_req_);
     const metaData = await this.#get_metadata?.();
