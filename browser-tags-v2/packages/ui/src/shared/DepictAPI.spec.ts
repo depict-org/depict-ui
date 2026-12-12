@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { set_analytics_consent } from "@depict-ai/utilishared";
-import { DepictAPI } from "./DepictAPI";
+import { DepictAPI, GetListingOptions } from "./DepictAPI";
+import { NativeDepictAPI } from "./native_v4/NativeDepictAPI";
 import * as IdTypes from "../category_listing/IdTypes";
 
 // DepictAPI's network step is overridable (request_raw_, for NativeDepictAPI). These pin what the v3 default sends.
@@ -57,4 +58,57 @@ describe("DepictAPI (v3)", () => {
     );
     expect(result).toEqual({ suggestions_request_id: "r", suggestions: [] });
   });
+});
+
+it("returns the failed listing fallback and logs the call once without sending a missing listing id", async () => {
+  const error = jest.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    fetch_mock.mockResolvedValue(json({}, 400));
+    for (const API of [NativeDepictAPI, DepictAPI]) {
+      const api = new API({});
+      for (const missing_id of [undefined, null, "", "undefined", "null"]) {
+        const request: GetListingOptions = {
+          ...base,
+          id_type_: IdTypes.LISTING_ID,
+          id_to_query_for_: missing_id as unknown as string,
+        };
+        error.mockClear();
+        expect(await api.get_listing(request)).toEqual({
+          listing_id: "",
+          listing_type: "category",
+          title: "",
+          slug: "",
+          show_in_breadcrumbs: false,
+          show_in_quicklinks: false,
+          breadcrumbs: [],
+          quick_links: [],
+          image_urls: [],
+          failed: true,
+          content_blocks: [],
+        });
+        expect(fetch_mock).not.toHaveBeenCalled();
+        expect(error.mock.calls).toEqual([
+          ["DepictAPI.get_listing did not send a request because no listing id was provided."],
+        ]);
+
+        error.mockClear();
+        expect(
+          await api.get_listing_products({ ...request, currentListingForTransformer_: Promise.resolve({} as never) })
+        ).toEqual({
+          n_hits: 0,
+          displays: [],
+          sorts: [],
+          filters: [],
+          product_listing_request_id: "error",
+          failed: true,
+        });
+        expect(fetch_mock).not.toHaveBeenCalled();
+        expect(error.mock.calls).toEqual([
+          ["DepictAPI.get_listing_products did not send a request because no listing id was provided."],
+        ]);
+      }
+    }
+  } finally {
+    error.mockRestore();
+  }
 });
