@@ -23,6 +23,7 @@
     "build:standalone": "./scripts/build-standalone"
   },
   "devDependencies": {
+    "@babel/core": "latest",
     "@depict-ai/v4-types": "^6.0.0",
     "@types/jest": "^29.2.5",
     "@types/node": "^18.11.10",

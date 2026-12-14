@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the standalone page-tools script to dist/standalone.js (one file, no imports).
+# Builds the standalone page-tools script to dist/modern/standalone.js (one file, no imports).
 #
 # DEPICT_AGENT_TOOLS_ORIGIN_TRIAL_TOKEN: an optional Chrome origin-trial token, inlined at build time. Empty by default.
 # A token only counts when the built file is served from the origin it was issued for.

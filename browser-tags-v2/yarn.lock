@@ -3674,6 +3674,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@depict-ai/agent-tools@workspace:packages/agent-tools"
   dependencies:
+    "@babel/core": "npm:latest"
     "@depict-ai/v4-types": "npm:^6.0.0"
     "@types/jest": "npm:^29.2.5"
     "@types/node": "npm:^18.11.10"

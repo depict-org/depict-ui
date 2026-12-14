@@ -48,7 +48,7 @@ The set registers once per page however many carriers ask.
 
 ## Standalone build and test page
 
-`yarn build:standalone` builds `dist/standalone.js`. Set `DEPICT_AGENT_TOOLS_ORIGIN_TRIAL_TOKEN` to inline a Chrome
+`yarn build:standalone` builds `dist/modern/standalone.js`. Set `DEPICT_AGENT_TOOLS_ORIGIN_TRIAL_TOKEN` to inline a Chrome
 origin-trial token (empty by default); with one, the script adds `<meta http-equiv="origin-trial">` before it registers.
 
 `test-page/index.html` loads only that script (the plan's W1 check). Serve the package folder and open
