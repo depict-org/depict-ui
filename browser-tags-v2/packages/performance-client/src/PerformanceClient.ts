@@ -27,6 +27,14 @@ import { a2c_selector, product_card_tracking_id_attributes } from "./selectors";
 import { setup_dpq } from "./setup_dpq";
 import { GA4Purchase, ProductCardType, tracking_keys, TrackingKey } from "./types";
 import { generate_event_id } from "./event_id";
+import { startAgentTools } from "@depict-ai/agent-tools";
+
+/** Page tools (WebMCP) settings: `enabled: true` switches them on; `tools` narrows the set; `wording` picks the description text. */
+export interface AgentToolsOption {
+  enabled: boolean;
+  tools?: string[];
+  wording?: "a" | "b";
+}
 
 export interface Options {
   /** Configure shared SDK tracking before sending events. Defaults to http; both enables the canary socket. */
@@ -45,6 +53,12 @@ export interface Options {
    * If we should observe for recommendations on creation. If false, you must call `trackRecommendationCard` manually.
    */
   auto_observe?: boolean;
+  /**
+   * Registers Depict's read-only shopping tools with browsers that offer page tools (WebMCP) to AI agents, reading the
+   * native V4 API for this client's merchant and market. Off unless `enabled` is `true`; does nothing in browsers
+   * without page tools.
+   */
+  agentTools?: AgentToolsOption;
 }
 
 export class PerformanceClient {
@@ -70,6 +84,9 @@ export class PerformanceClient {
 
     this.merchant = merchant;
     this.#parseOptions(options);
+    if (options?.agentTools?.enabled === true) {
+      void startAgentTools({ merchant: () => this.merchant, market: () => this.market ?? "", settings: options.agentTools });
+    }
     setup_dpq(this);
     this.#resetSentPageViewForCurrentHref();
 

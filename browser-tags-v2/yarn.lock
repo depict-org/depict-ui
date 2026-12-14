@@ -3670,10 +3670,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@depict-ai/agent-tools@workspace:packages/agent-tools":
+"@depict-ai/agent-tools@workspace:^, @depict-ai/agent-tools@workspace:packages/agent-tools":
   version: 0.0.0-use.local
   resolution: "@depict-ai/agent-tools@workspace:packages/agent-tools"
   dependencies:
+    "@depict-ai/v4-types": "npm:^6.0.0"
     "@types/jest": "npm:^29.2.5"
     "@types/node": "npm:^18.11.10"
     jest: "npm:^29.3.1"
@@ -3690,6 +3691,7 @@ __metadata:
     "@babel/plugin-transform-typescript": "npm:^7.22.9"
     "@babel/runtime": "npm:^7.22.6"
     "@babel/runtime-corejs3": "npm:^7.22.6"
+    "@depict-ai/agent-tools": "workspace:^"
     "@depict-ai/types": "workspace:^"
     "@depict-ai/utilishared": "workspace:^"
     "@parcel/resolver-default": "npm:^2.10.3"
@@ -3711,6 +3713,7 @@ __metadata:
     "@babel/preset-typescript": "npm:latest"
     "@babel/runtime": "npm:^7.22.6"
     "@babel/runtime-corejs3": "npm:^7.22.6"
+    "@depict-ai/agent-tools": "workspace:^"
     "@depict-ai/dpc": "workspace:^"
     "@depict-ai/plp-styling": "workspace:^"
     "@depict-ai/ui": "workspace:^"
@@ -3824,6 +3827,7 @@ __metadata:
     "@babel/preset-typescript": "npm:latest"
     "@babel/runtime": "npm:^7.22.6"
     "@babel/runtime-corejs3": "npm:^7.22.6"
+    "@depict-ai/agent-tools": "workspace:^"
     "@depict-ai/plp-styling": "workspace:^"
     "@depict-ai/types": "workspace:^"
     "@depict-ai/utilishared": "workspace:^"
