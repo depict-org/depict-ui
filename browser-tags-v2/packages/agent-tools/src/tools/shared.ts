@@ -65,11 +65,14 @@ export function requiredText(args: ToolArguments, key: string, maxLength = 500):
   return value;
 }
 
-/** The V4 `filter_by` for the limits V4 can apply itself (reserved fields every store has). Sizes are checked here. */
+/**
+ * The V4 `filter_by` for the limits V4 can apply itself (reserved fields every store has). Sizes are checked here, and
+ * so is the price cap when a size is asked for, because a size can be priced differently from the card V4 filters on.
+ */
 export function serverFilter(limits: HardLimits): string | undefined {
   const clauses: string[] = [];
   if (limits.inStockOnly || limits.size !== undefined) clauses.push("in_stock:=true");
-  if (limits.maxPrice !== undefined) clauses.push(`price:<=${limits.maxPrice}`);
+  if (limits.maxPrice !== undefined && limits.size === undefined) clauses.push(`price:<=${limits.maxPrice}`);
   return clauses.length ? clauses.join(" && ") : undefined;
 }
 

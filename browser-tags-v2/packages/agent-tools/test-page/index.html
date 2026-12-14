@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Depict page tools (WebMCP) test page</title>
+    <style>
+      body { font: 15px/1.5 system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
+      code, pre { background: #f4f4f4; padding: 0.1rem 0.3rem; }
+      pre { padding: 0.75rem; overflow-x: auto; white-space: pre-wrap; }
+      .tool { border: 1px solid #ddd; border-radius: 6px; padding: 0.75rem; margin: 0.75rem 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Depict page tools (WebMCP) test page</h1>
+    <p>
+      This page loads only the standalone Depict page-tools script (<code>../dist/standalone.js</code>, built with
+      <code>yarn build:standalone</code>). It is the plan's W1 check: does a Depict script alone make the tools appear to an
+      agent's browser? Nothing else runs on the page.
+    </p>
+    <p>
+      Settings come from the address: <code>?merchant=&lt;merchant&gt;&amp;market=&lt;market&gt;&amp;locale=&lt;locale&gt;</code>.
+      Without a merchant and market the script registers nothing. Add <code>&amp;wording=b</code> for the second wording,
+      <code>&amp;off=1</code> to load it switched off, and <code>&amp;fake=1</code> to install a stand-in page-tools API that lists
+      what was registered and lets you call each tool by hand (for browsers without page tools).
+    </p>
+    <p id="status">Waiting for the script.</p>
+    <div id="tools"></div>
+
+    <script>
+      (function () {
+        var params = new URLSearchParams(location.search);
+        var list = document.getElementById("tools");
+        var status = document.getElementById("status");
+
+        if (params.get("fake") === "1") {
+          // A stand-in for document.modelContext, so the registrations can be seen in any browser.
+          var registered = 0;
+          document.modelContext = {
+            registerTool: function (tool, options) {
+              registered++;
+              status.textContent = registered + " tool(s) registered with the stand-in API.";
+              var box = document.createElement("div");
+              box.className = "tool";
+              box.innerHTML = "<strong></strong><p></p><textarea rows=3 cols=60>{}</textarea><br><button>Call</button><pre></pre>";
+              box.querySelector("strong").textContent = tool.name + (tool.annotations && tool.annotations.readOnlyHint ? " (read-only)" : "");
+              box.querySelector("p").textContent = tool.description;
+              box.querySelector("button").onclick = function () {
+                var out = box.querySelector("pre");
+                out.textContent = "Calling...";
+                Promise.resolve(tool.execute(box.querySelector("textarea").value)).then(function (result) {
+                  out.textContent = JSON.stringify(result, null, 2);
+                });
+              };
+              options.signal.addEventListener("abort", function () { box.remove(); });
+              list.appendChild(box);
+              return Promise.resolve();
+            },
+          };
+        }
+
+        var merchant = params.get("merchant");
+        var market = params.get("market");
+        if (!merchant || !market) {
+          status.textContent = "No merchant or market in the address: the script is not loaded.";
+          return;
+        }
+        var settings = { enabled: params.get("off") !== "1" };
+        if (params.get("wording") === "b") settings.wording = "b";
+
+        var script = document.createElement("script");
+        script.src = "../dist/standalone.js";
+        script.async = true;
+        script.setAttribute("data-merchant", merchant);
+        script.setAttribute("data-market", market);
+        if (params.get("locale")) script.setAttribute("data-locale", params.get("locale"));
+        script.setAttribute("data-agent-tools", JSON.stringify(settings));
+        script.onload = function () {
+          if (status.textContent === "Waiting for the script.") {
+            status.textContent = document.modelContext || navigator.modelContext || window.toolManager
+              ? "Script loaded; registration requested."
+              : "Script loaded. This browser has no page-tools API, so nothing was registered.";
+          }
+        };
+        document.head.appendChild(script);
+      })();
+    </script>
+  </body>
+</html>
