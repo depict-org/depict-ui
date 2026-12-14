@@ -98,7 +98,8 @@ export async function v4Get<T>(config: HeadlessToolsConfig, toolName: string, ur
       credentials: "omit",
       signal: requestSignal,
     });
-  } catch (error) {
+  } catch {
+    if (signal?.aborted) throw new Error("The call was cancelled.");
     throw new Error(requestSignal.aborted ? "The store's catalogue did not answer in time." : "The store's catalogue could not be reached.");
   } finally {
     done();

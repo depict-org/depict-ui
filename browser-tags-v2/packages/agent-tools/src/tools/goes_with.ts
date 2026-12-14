@@ -60,9 +60,12 @@ export function goesWithTool(config: HeadlessToolsConfig): AgentToolDefinition {
         return none;
       }
       const response = await fetchRecommendations(config, GOES_WITH, { type, productId, limit: pageSize(limits) }, signal);
-      const cards = (Array.isArray(response.products) ? response.products : []).filter(card => card.group_id !== productId);
+      const anchor = response.used_inputs?.anchor;
+      const anchored = anchor !== undefined;
+      // The product itself is never its own recommendation, whether the agent named it by product or variant id.
+      const own = new Set([productId, ...(anchor ? [anchor.id] : [])]);
+      const cards = (Array.isArray(response.products) ? response.products : []).filter(card => !own.has(card.group_id));
       const { products } = shapeProducts(cards, { currency: response.currency ?? "", origin, limits });
-      const anchored = response.used_inputs?.anchor !== undefined;
       const result: ToolResult = {
         order_meaning: anchored
           ? `The store's own "${type}" recommendations for this product, in the order the store's recommendations rank them; position 1 ranks highest.` +

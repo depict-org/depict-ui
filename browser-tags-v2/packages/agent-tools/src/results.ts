@@ -67,7 +67,9 @@ export function absoluteUrl(pathOrUrl: string, origin: string): string {
   } catch {
     return origin + "/";
   }
-  return origin + parsed.pathname + parsed.search + parsed.hash;
+  // A non-hierarchical value (`javascript:`, `mailto:`) has a path without a leading slash: keep the link on the origin.
+  const path = parsed.pathname.startsWith("/") ? parsed.pathname : "/" + parsed.pathname;
+  return origin + path + parsed.search + parsed.hash;
 }
 
 const normaliseSize = (size: string) => size.trim().toLowerCase();

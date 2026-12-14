@@ -1,3 +1,4 @@
+/// <reference types="jest" />
 /**
  * Synthetic V4 responses for the page-tools tests, typed by the V4 contract (`@depict-ai/v4-types`). Every name, id
  * and price here is made up: depict-ui is a public repository, so no real merchant data goes in.

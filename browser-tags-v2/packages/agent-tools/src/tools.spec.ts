@@ -299,10 +299,19 @@ describe("merchant_goes_with", () => {
     expect(first.order_meaning).toContain('"cross_sell" recommendations');
   });
 
-  it("never lists the anchor product itself", async () => {
+  it("never lists the anchor product itself, also when the agent named it by a variant id", async () => {
     const { call } = setup({ "/context": () => contextResponse, "/recommendations": () => recommendationsResponse([card(7), card(8)], "g-7") });
-    const result = await call("merchant_goes_with", { product_id: "g-7" });
-    expect(result.products.map(product => product.id)).toEqual(["g-8"]);
+    expect((await call("merchant_goes_with", { product_id: "g-7" })).products.map(product => product.id)).toEqual(["g-8"]);
+    expect((await call("merchant_goes_with", { product_id: "v-7-s" })).products.map(product => product.id)).toEqual(["g-8"]);
+  });
+
+  it("says the call was cancelled when the agent aborts it", async () => {
+    const controller = new AbortController();
+    const fetch = jest.fn((_url: string, init: RequestInit) => new Promise<Response>((_resolve, reject) => init.signal!.addEventListener("abort", () => reject(new Error("aborted")))));
+    const tools = createHeadlessTools({ merchant: "synthetic-store", market: "se", apiBase: API, origin: ORIGIN, fetch: fetch as unknown as typeof globalThis.fetch });
+    const pending = wrapExecute(tools.find(tool => tool.name === "merchant_get_product")!)({ product_id: "g-1" }, { signal: controller.signal });
+    controller.abort();
+    expect(await pending).toEqual({ error: "tool_failed", message: "The call was cancelled." });
   });
 
   it("returns no products and says why when the store has no surface that takes a product", async () => {
@@ -369,6 +378,7 @@ describe("links on the merchant's own domain", () => {
       card(1, { slug: "products/no-leading-slash" }),
       card(2, { slug: "https://cdn.elsewhere.example/products/x?variant=1" }),
       card(3, { slug: "//evil.example/steal" }),
+      card(4, { slug: "javascript:alert(1)" }),
     ];
     const { call } = setup({ "/browse": () => browseResponse(products) });
     const result = await call("merchant_browse_collection", { collection_id: "l" });
@@ -376,6 +386,7 @@ describe("links on the merchant's own domain", () => {
       `${ORIGIN}/products/no-leading-slash`,
       `${ORIGIN}/products/x?variant=1`,
       `${ORIGIN}/steal`,
+      `${ORIGIN}/alert(1)`,
     ]);
   });
 
