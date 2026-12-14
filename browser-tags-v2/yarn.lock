@@ -3670,6 +3670,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@depict-ai/agent-tools@workspace:packages/agent-tools":
+  version: 0.0.0-use.local
+  resolution: "@depict-ai/agent-tools@workspace:packages/agent-tools"
+  dependencies:
+    "@types/jest": "npm:^29.2.5"
+    "@types/node": "npm:^18.11.10"
+    jest: "npm:^29.3.1"
+    jest-environment-jsdom: "npm:^29.3.1"
+    ts-jest: "npm:^29.0.3"
+  languageName: unknown
+  linkType: soft
+
 "@depict-ai/dpc@workspace:^, @depict-ai/dpc@workspace:packages/performance-client":
   version: 0.0.0-use.local
   resolution: "@depict-ai/dpc@workspace:packages/performance-client"
