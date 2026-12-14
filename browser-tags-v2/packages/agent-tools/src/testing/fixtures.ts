@@ -1,4 +1,3 @@
-/// <reference types="jest" />
 /**
  * Synthetic V4 responses for the page-tools tests, typed by the V4 contract (`@depict-ai/v4-types`). Every name, id
  * and price here is made up: depict-ui is a public repository, so no real merchant data goes in.
@@ -88,7 +87,7 @@ export interface RecordedCall {
 /** A fetch that answers V4 routes from `routes` (path after /v4/{merchant}) and records every call. */
 export function fakeV4(routes: { [path: string]: (call: RecordedCall) => unknown | { status: number; body: unknown } }) {
   const calls: RecordedCall[] = [];
-  const fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+  const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const parsed = new URL(url);
     const path = parsed.pathname.replace(/^\/v4\/[^/]+/, "");
@@ -101,6 +100,6 @@ export function fakeV4(routes: { [path: string]: (call: RecordedCall) => unknown
         ? (answer as { status: number; body: unknown })
         : { status: 200, body: answer };
     return { status, json: async () => body } as Response;
-  });
-  return { fetch, calls };
+  };
+  return { fetch: fetch as typeof globalThis.fetch, calls };
 }

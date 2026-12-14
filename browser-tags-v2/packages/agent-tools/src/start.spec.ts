@@ -29,14 +29,14 @@ describe("off unless the settings switch it on", () => {
     const result = await startAgentTools({ ...base, fetch: v4.fetch, settings: settings as never, scope: browser.scope });
     expect(result).toEqual({ registered: false, reason: "disabled" });
     expect(browser.registerTool).not.toHaveBeenCalled();
-    expect(v4.fetch).not.toHaveBeenCalled();
+    expect(v4.calls).toHaveLength(0);
   });
 
   it("does nothing in a browser without page tools, even when switched on", async () => {
     const v4 = fakeV4({});
     const result = await startAgentTools({ ...base, fetch: v4.fetch, settings: { enabled: true }, scope: { document: {}, navigator: {} } });
     expect(result).toEqual({ registered: false, reason: "no_api" });
-    expect(v4.fetch).not.toHaveBeenCalled();
+    expect(v4.calls).toHaveLength(0);
   });
 });
 
@@ -49,12 +49,12 @@ describe("registering the headless set", () => {
     expect(browser.registered.map(entry => entry.tool.name)).toEqual([...PAGE_TOOL_NAMES]);
     expect(browser.registered.every(entry => entry.tool.annotations.readOnlyHint === true)).toBe(true);
     expect(browser.registered[2].tool.description).toContain("Runs the store's own product search");
-    expect(v4.fetch).not.toHaveBeenCalled();
+    expect(v4.calls).toHaveLength(0);
 
     const search = browser.registered.find(entry => entry.tool.name === "merchant_search")!.tool;
     const answer = await search.execute('{"query":"tee"}');
     expect(answer.products).toHaveLength(12);
-    expect(v4.fetch).toHaveBeenCalledTimes(1);
+    expect(v4.calls).toHaveLength(1);
   });
 
   it("registers only the tools the settings list", async () => {
