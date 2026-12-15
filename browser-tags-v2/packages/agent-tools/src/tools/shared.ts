@@ -81,8 +81,8 @@ export const MAX_PAGES_PER_CALL = 3;
 
 /**
  * Reads V4 browse pages from `start` until 12 products meet the limits, the listing ends, or MAX_PAGES_PER_CALL pages
- * were read. Returns the products numbered 1..n, the first response (for the listing header and search flags) and the
- * position to resume from.
+ * were read. Returns the products numbered on from the ones earlier answers returned (1..n on the first page, 13.. on
+ * the next), the first response (for the listing header and search flags) and the position to resume from.
  */
 export async function readInOrder(
   fetchPage: (cursor: string | undefined) => Promise<BrowseResponse>,
@@ -108,19 +108,26 @@ export async function readInOrder(
     });
     products.push(...shaped.products);
     if (products.length >= MAX_PRODUCTS) {
-      if (shaped.consumed < cards.length) next = { cursor: position.cursor, offset: shaped.consumed };
-      else if (response.cursor) next = { cursor: response.cursor, offset: 0 };
+      if (shaped.consumed < cards.length) next = { cursor: position.cursor, offset: shaped.consumed, returned: 0 };
+      else if (response.cursor) next = { cursor: response.cursor, offset: 0, returned: 0 };
       break;
     }
     if (!response.cursor) break;
-    position = { cursor: response.cursor, offset: 0 };
+    position = { cursor: response.cursor, offset: 0, returned: 0 };
     if (page >= MAX_PAGES_PER_CALL) {
       next = position;
       break;
     }
   }
-  products.forEach((product, index) => (product.position = index + 1));
-  return { products, first: first!, currency, ...(next ? { next: encodeNext(next) } : {}) };
+  products.forEach((product, index) => (product.position = start.returned + index + 1));
+  const resume = next ? encodeNext({ ...next, returned: start.returned + products.length }) : undefined;
+  return { products, first: first!, currency, ...(resume ? { next: resume } : {}) };
+}
+
+/** The order_meaning sentence for a page that continues an earlier answer; empty on the first page. */
+export function continuationSentence(start: PagePosition): string {
+  if (!start.offset && !start.cursor && !start.returned) return "";
+  return ` This page continues the same order from an earlier answer, so its first product is at position ${start.returned + 1}.`;
 }
 
 /** How many cards to ask V4 for per page: more when sizes are checked here, since V4 cannot filter them. */

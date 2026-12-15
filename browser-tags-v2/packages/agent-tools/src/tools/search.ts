@@ -1,7 +1,7 @@
 import type { AgentToolDefinition } from "../core";
 import { decodeNext, limitsSentence, pageOrigin, readLimits, type ToolResult } from "../results";
 import { fetchBrowse, type HeadlessToolsConfig } from "../v4";
-import { CURSOR_PROPERTY, LIMIT_PROPERTIES, pageSize, readInOrder, requiredText, serverFilter, withArgumentErrors } from "./shared";
+import { continuationSentence, CURSOR_PROPERTY, LIMIT_PROPERTIES, pageSize, readInOrder, requiredText, serverFilter, withArgumentErrors } from "./shared";
 
 export const SEARCH = "merchant_search";
 
@@ -38,7 +38,7 @@ export function searchTool(config: HeadlessToolsConfig): AgentToolDefinition {
           ? `No product matched the words of "${query}", so these are the store's products closest in meaning to it, most similar first.`
           : `The store's own search results for "${query}", in the order the store's search ranks them; position 1 ranks highest.`;
       const result: ToolResult = {
-        order_meaning: how + (start.offset || start.cursor ? " This page continues the same order from an earlier answer." : "") + limitsSentence(limits, currency),
+        order_meaning: how + continuationSentence(start) + limitsSentence(limits, currency),
         products,
         ...(next ? { next } : {}),
       };

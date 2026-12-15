@@ -156,16 +156,22 @@ describe("merchant_browse_collection", () => {
     expect(result.products.map(product => product.position)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
     expect(result.order_meaning).toContain('"Women"');
     expect(result.order_meaning).toContain("set by the store's merchandisers");
-    expect(decodeNext(result.next)).toEqual({ offset: 12 });
+    expect(decodeNext(result.next)).toEqual({ offset: 12, returned: 12 });
   });
 
   it("resumes with next exactly after the last product returned, on the same V4 page", async () => {
     const { call, calls } = setup({ "/browse": call => browseResponse(call.params.get("cursor") ? cards(49, 60) : cards(1, 48), { cursor: call.params.get("cursor") ? undefined : "v4page2" }) });
     const first = await call("merchant_browse_collection", { collection_id: "l-women" });
     const second = await call("merchant_browse_collection", { collection_id: "l-women", cursor: first.next });
-    expect(second.products[0]).toMatchObject({ position: 1, title: "Synthetic tee 13" });
+    expect(second.products[0]).toMatchObject({ position: 13, title: "Synthetic tee 13" });
+    expect(second.products.map(product => product.position)).toEqual(Array.from({ length: 12 }, (_, i) => 13 + i));
     expect(calls[1].params.get("cursor")).toBeNull();
     expect(second.order_meaning).toContain("continues the same order");
+    expect(second.order_meaning).toContain("its first product is at position 13");
+    expect(first.order_meaning).not.toContain("continues");
+    const third = await call("merchant_browse_collection", { collection_id: "l-women", cursor: second.next });
+    expect(third.products[0]).toMatchObject({ position: 25, title: "Synthetic tee 25" });
+    expect(decodeNext(third.next)).toMatchObject({ returned: 36 });
   });
 
   it("applies the size limit before trimming: only products with that size in stock, still in the store's order", async () => {
@@ -216,7 +222,7 @@ describe("merchant_browse_collection", () => {
       [2, "Synthetic tee 15"],
       [3, "Synthetic tee 29"],
     ]);
-    expect(decodeNext(result.next)).toEqual({ cursor: "p4", offset: 0 });
+    expect(decodeNext(result.next)).toEqual({ cursor: "p4", offset: 0, returned: 3 });
   });
 
   it("finds the collection by title through the listing tree when no id is given", async () => {
@@ -344,6 +350,28 @@ describe("truthful signals", () => {
     expect(result.products.map(product => product.signals)).toEqual([["new_in"], ["bestseller"], ["marked_down"], ["marked_down"], undefined, undefined]);
     expect(result.products[2].compare_at).toBe(120);
     expect("compare_at" in result.products[5]).toBe(false);
+  });
+
+  it("bases marked_down on the size's own price when a size limit swaps it in, not on the card's sale badge", async () => {
+    const onSale = card(1, {
+      badges: ["sale"],
+      price: { amount: 80, compare_at: 120 },
+      variants: [
+        { product_id: "v-1-s", size: "S", in_stock: true, price: { amount: 120 } },
+        { product_id: "v-1-m", size: "M", in_stock: true, price: { amount: 70, compare_at: 120 } },
+        { product_id: "v-1-l", size: "L", in_stock: true },
+      ],
+    });
+    const { call } = setup({ "/browse": () => browseResponse([onSale]) });
+    const fullPrice = await call("merchant_browse_collection", { collection_id: "l", size: "S" });
+    expect(fullPrice.products[0]).toMatchObject({ price: 120 });
+    expect(fullPrice.products[0].signals).toBeUndefined();
+    expect("compare_at" in fullPrice.products[0]).toBe(false);
+    const reduced = await call("merchant_browse_collection", { collection_id: "l", size: "M" });
+    expect(reduced.products[0]).toMatchObject({ price: 70, compare_at: 120, signals: ["marked_down"] });
+    // A size with no price of its own is sold at the card's price, so the card's badge still applies.
+    const cardPrice = await call("merchant_browse_collection", { collection_id: "l", size: "L" });
+    expect(cardPrice.products[0]).toMatchObject({ price: 80, compare_at: 120, signals: ["marked_down"] });
   });
 
   it("never claims a product is pinned: V4 does not say so", async () => {

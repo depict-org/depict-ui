@@ -5,7 +5,8 @@
  * - At most 12 products, positions 1..n in the order the store gave them.
  * - The shopper's hard limits (a size in stock, a price cap, in stock at all) are applied before the list is trimmed.
  * - Signals are only what the API says: a `new` badge is "new_in", `best_seller` is "bestseller", a `sale` badge or a
- *   compare-at price above the price is "marked_down". Nothing is inferred. V4 does not say whether a product is
+ *   compare-at price above the price is "marked_down" (only the compare-at price when a size's own price is returned,
+ *   since the card's badge is about the card's price). Nothing is inferred. V4 does not say whether a product is
  *   pinned, so the headless tools never claim it.
  * - Links are put on the page's own origin, whatever host the API's slug names.
  */
@@ -98,12 +99,18 @@ function variantInSize(product: Product, size: string): Variant | undefined {
   return ownVariants(product).find(variant => variant.in_stock && typeof variant.size === "string" && normaliseSize(variant.size) === wanted);
 }
 
-export function signalsOf(product: Product, price: { amount: number; compare_at?: number }): Signal[] {
+/**
+ * The signals V4 backs for this card at the price returned. `marked_down` follows that price: when a size's own variant
+ * price was swapped in (`variantPrice`), the card-level `sale` badge says nothing about it, so only the variant's own
+ * compare-at price above its amount counts.
+ */
+export function signalsOf(product: Product, price: { amount: number; compare_at?: number }, variantPrice = false): Signal[] {
   const badges = new Set<Badge>(Array.isArray(product.badges) ? product.badges : []);
   const signals: Signal[] = [];
   if (badges.has("new")) signals.push("new_in");
   if (badges.has("best_seller")) signals.push("bestseller");
-  if (badges.has("sale") || (typeof price.compare_at === "number" && price.compare_at > price.amount)) signals.push("marked_down");
+  const belowCompareAt = typeof price.compare_at === "number" && price.compare_at > price.amount;
+  if (belowCompareAt || (!variantPrice && badges.has("sale"))) signals.push("marked_down");
   return signals;
 }
 
@@ -133,7 +140,7 @@ export function toToolProduct(product: Product, position: number, currency: stri
   if (typeof price.compare_at === "number" && price.compare_at > price.amount) item.compare_at = price.compare_at;
   const sizes = sizesInStock(product);
   if (sizes) item.sizes_in_stock = sizes;
-  const signals = signalsOf(product, price);
+  const signals = signalsOf(product, price, price !== product.price);
   if (signals.length) item.signals = signals;
   return item;
 }
@@ -192,8 +199,9 @@ export class ArgumentError extends Error {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Paging: `next` is opaque to agents. It holds V4's own cursor for the page it was read from and how far into that
-// page the last returned product was, so the next call resumes after it with no product skipped or repeated.
+// Paging: `next` is opaque to agents. It holds V4's own cursor for the page it was read from, how far into that
+// page the last returned product was, so the next call resumes after it with no product skipped or repeated, and how
+// many products earlier answers returned, so positions carry on (13, 14, ...) instead of restarting at 1.
 // ---------------------------------------------------------------------------------------------
 
 export interface PagePosition {
@@ -201,7 +209,12 @@ export interface PagePosition {
   cursor?: string;
   /** How many cards of that page were already used. */
   offset: number;
+  /** How many products earlier answers in this order returned; the next product is at position returned + 1. */
+  returned: number;
 }
+
+/** The most products a chain of answers may number; a cursor claiming more is refused. */
+const MAX_RETURNED = 100_000;
 
 function toBase64Url(text: string): string {
   return btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -213,11 +226,12 @@ function fromBase64Url(text: string): string {
 }
 
 export function encodeNext(position: PagePosition): string {
-  return toBase64Url(JSON.stringify(position.cursor === undefined ? { o: position.offset } : { c: position.cursor, o: position.offset }));
+  const value = position.cursor === undefined ? { o: position.offset, n: position.returned } : { c: position.cursor, o: position.offset, n: position.returned };
+  return toBase64Url(JSON.stringify(value));
 }
 
 export function decodeNext(token: unknown): PagePosition {
-  if (token === undefined || token === null || token === "") return { offset: 0 };
+  if (token === undefined || token === null || token === "") return { offset: 0, returned: 0 };
   if (typeof token !== "string" || token.length > 2048 || !/^[A-Za-z0-9_-]+$/.test(token)) {
     throw new ArgumentError("cursor must be the next value from an earlier answer of this tool.");
   }
@@ -227,9 +241,19 @@ export function decodeNext(token: unknown): PagePosition {
   } catch {
     throw new ArgumentError("cursor must be the next value from an earlier answer of this tool.");
   }
-  const { c, o } = (value ?? {}) as { c?: unknown; o?: unknown };
-  if (typeof o !== "number" || !Number.isInteger(o) || o < 0 || o > 1000 || (c !== undefined && (typeof c !== "string" || !/^[A-Za-z0-9_-]+$/.test(c)))) {
+  const { c, o, n } = (value ?? {}) as { c?: unknown; o?: unknown; n?: unknown };
+  if (
+    typeof o !== "number" ||
+    !Number.isInteger(o) ||
+    o < 0 ||
+    o > 1000 ||
+    typeof n !== "number" ||
+    !Number.isInteger(n) ||
+    n < 0 ||
+    n > MAX_RETURNED ||
+    (c !== undefined && (typeof c !== "string" || !/^[A-Za-z0-9_-]+$/.test(c)))
+  ) {
     throw new ArgumentError("cursor must be the next value from an earlier answer of this tool.");
   }
-  return c === undefined ? { offset: o } : { cursor: c as string, offset: o };
+  return c === undefined ? { offset: o, returned: n } : { cursor: c as string, offset: o, returned: n };
 }

@@ -2,7 +2,7 @@ import type { ListingNode } from "@depict-ai/v4-types";
 import type { AgentToolDefinition } from "../core";
 import { ArgumentError, decodeNext, limitsSentence, pageOrigin, readLimits, type ToolResult } from "../results";
 import { fetchBrowse, fetchListingTree, type HeadlessToolsConfig } from "../v4";
-import { CURSOR_PROPERTY, LIMIT_PROPERTIES, optionalText, pageSize, readInOrder, serverFilter, withArgumentErrors } from "./shared";
+import { continuationSentence, CURSOR_PROPERTY, LIMIT_PROPERTIES, optionalText, pageSize, readInOrder, serverFilter, withArgumentErrors } from "./shared";
 
 export const BROWSE_COLLECTION = "merchant_browse_collection";
 
@@ -70,7 +70,7 @@ export function browseCollectionTool(config: HeadlessToolsConfig): AgentToolDefi
       const result: ToolResult = {
         order_meaning:
           `The products of ${name} in the order the store shows them on its own collection page, set by the store's merchandisers; position 1 is shown first.` +
-          (start.offset || start.cursor ? " This page continues the same order from an earlier answer." : "") +
+          continuationSentence(start) +
           limitsSentence(limits, currency),
         products,
         ...(next ? { next } : {}),
