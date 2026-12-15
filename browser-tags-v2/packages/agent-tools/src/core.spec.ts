@@ -395,7 +395,7 @@ describe("settings switch", () => {
   });
 
   it("parses settings from a data attribute and treats malformed input as off", () => {
-    expect(parseAgentToolsSettings('{"enabled":true,"tools":["merchant_search",3],"wording":"b"}')).toEqual({
+    expect(parseAgentToolsSettings('{"enabled":true,"tools":["merchant_search"],"wording":"b"}')).toEqual({
       enabled: true,
       tools: ["merchant_search"],
       wording: "b",
@@ -405,6 +405,14 @@ describe("settings switch", () => {
     expect(parseAgentToolsSettings("[true]")).toEqual({ enabled: false });
     expect(parseAgentToolsSettings(undefined)).toEqual({ enabled: false });
     expect(parseAgentToolsSettings("")).toEqual({ enabled: false });
+  });
+
+  it("fails closed when tools is present but is not a list of tool names", () => {
+    for (const tools of ['"merchant_search"', "{}", "null", "3", "true", '["merchant_search",3]', '[null]', '[["merchant_search"]]']) {
+      expect(parseAgentToolsSettings(`{"enabled":true,"tools":${tools}}`)).toEqual({ enabled: false });
+    }
+    expect(parseAgentToolsSettings({ enabled: true, tools: "merchant_search" })).toEqual({ enabled: false });
+    expect(parseAgentToolsSettings('{"enabled":true,"tools":[]}')).toEqual({ enabled: true, tools: [] });
   });
 });
 

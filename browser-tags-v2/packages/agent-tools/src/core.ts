@@ -172,7 +172,8 @@ export function validateTools(tools: readonly AgentToolDefinition[]): string[] {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Reads settings from a data attribute string or an object. Anything malformed means off.
+ * Reads settings from a data attribute string or an object. Anything malformed means off, including a `tools` that is
+ * present but not a list of names.
  */
 export function parseAgentToolsSettings(raw: unknown): AgentToolsSettings {
   let value = raw;
@@ -186,7 +187,11 @@ export function parseAgentToolsSettings(raw: unknown): AgentToolsSettings {
   if (!value || typeof value !== "object" || Array.isArray(value)) return { enabled: false };
   const input = value as Record<string, unknown>;
   const settings: AgentToolsSettings = { enabled: input.enabled === true };
-  if (Array.isArray(input.tools)) settings.tools = input.tools.filter((name): name is string => typeof name === "string");
+  if (input.tools !== undefined) {
+    // A tools list that is present but not a list of names is malformed: fail closed rather than register every tool.
+    if (!Array.isArray(input.tools) || !input.tools.every(name => typeof name === "string")) return { enabled: false };
+    settings.tools = input.tools.slice();
+  }
   if (input.wording === "a" || input.wording === "b") settings.wording = input.wording;
   return settings;
 }
