@@ -31,7 +31,10 @@
       "engines": {
         "browsers": "last 1 chrome version"
       },
-      "optimize": false
+      "optimize": false,
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "main_latest": {
       "outputFormat": "commonjs",
@@ -40,7 +43,10 @@
       "engines": {
         "browsers": "last 1 chrome version"
       },
-      "optimize": false
+      "optimize": false,
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "module_es10": {
       "outputFormat": "esmodule",
@@ -49,7 +55,10 @@
       "engines": {
         "browsers": "supports array-flat"
       },
-      "optimize": false
+      "optimize": false,
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "main_es10": {
       "outputFormat": "commonjs",
@@ -58,7 +67,10 @@
       "engines": {
         "browsers": "supports array-flat"
       },
-      "optimize": false
+      "optimize": false,
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     }
   },
   "exports": {
