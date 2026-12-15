@@ -22,7 +22,7 @@ locale, and sends the `x-depict-agent-tool: <tool name>` header on every call so
 Every tool answers `{ order_meaning, products: [{ position, id, title, url, price, currency, compare_at?, in_stock,
 sizes_in_stock?, signals? }], next? }`:
 
-- at most 12 products, positions 1..n, in the order the store gave them;
+- at most 12 products in the order the store gave them, positions counted from the first page (a page reached with `next` continues the numbering, so its first product can be position 13);
 - `order_meaning` says in plain words what that order is;
 - the shopper's limits (a size in stock, a maximum price, in stock at all) are applied before the list is trimmed;
 - `signals` are only what V4 says: `new_in`, `bestseller`, `marked_down` (V4 does not say whether a product is pinned);
