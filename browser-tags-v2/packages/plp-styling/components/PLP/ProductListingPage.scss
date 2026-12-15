@@ -24,6 +24,10 @@
       }
     }
 
+    & > .no-exact-matches {
+      display: block;
+    }
+
     & > .sort-and-filter-buttons {
       margin-top: calc(#{$desktop-item-gap} / 2);
       margin-bottom: calc(#{$desktop-item-gap} / 2);

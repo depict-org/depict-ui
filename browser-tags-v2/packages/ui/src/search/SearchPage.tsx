@@ -454,6 +454,7 @@ export function SearchPage<T extends Display>({
         </SentryErrorBoundary>
         {results_filters[0]()}
         <NoExactMatches
+          class_="filter-results-for-one-row"
           get_search_query_={get_search_query_}
           i18n_={i18n_}
           is_fallback_={() => !search_results_.loading && is_similar_products_fallback(search_results_())}
