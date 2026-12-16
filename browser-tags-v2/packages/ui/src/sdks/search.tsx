@@ -51,6 +51,7 @@ import { ContentBlocksByRow } from "../shared/components/PLPResults/create_conte
 import { ClassicSearchModal } from "../search/components/modal/classic/ClassicSearchModal";
 import { backIconSymbol, modalVersionSymbol } from "../search/helper_functions/modalVersionSymbol";
 import { setupDefaultAnimations } from "../search/helper_functions/modalV2Animations";
+import { startAgentTools } from "@depict-ai/agent-tools";
 
 type GeneralConstructorOptions<InputDisplay extends Display, OutputDisplay extends ModernDisplay | never> = {
   search_query_url_param_name?: string;
@@ -68,6 +69,12 @@ type GeneralConstructorOptions<InputDisplay extends Display, OutputDisplay exten
   disable_scrolling_during_modal?: boolean;
   bottom_distance_under_modal?: Accessor<number | undefined>;
   override_modal_element?: HTMLElement | ShadowRoot; // needed by shopify plugin
+  /**
+   * Registers Depict's read-only shopping tools with browsers that offer page tools (WebMCP) to AI agents, reading the
+   * native V4 API for this instance's merchant, market and locale. Off unless `enabled` is `true`; does nothing in
+   * browsers without page tools or on the server. `tools` narrows the set; `wording` picks the description text.
+   */
+  agentTools?: { enabled: boolean; tools?: string[]; wording?: "a" | "b" };
 };
 
 type ConstructorOptionsWithApi<
@@ -188,6 +195,7 @@ export class DepictSearch<
     disable_scrolling_during_modal = true,
     bottom_distance_under_modal,
     override_modal_element,
+    agentTools,
     ...props_on_class
   }: ConstructorOptions<InputDisplay, OutputDisplay>) {
     const owner = getOwner() || createRoot(() => getOwner()!); // we might have an owner, if so, pass it on. Otherwise, create one so solid doesn't print warnings to the console
@@ -204,6 +212,14 @@ export class DepictSearch<
       }
       Object.assign(this, props_on_class);
       if (on_navigation) this.#router.on_navigation_ = on_navigation;
+      if (agentTools?.enabled === true && !isServer) {
+        void startAgentTools({
+          merchant: () => this.merchant,
+          market: () => this.market,
+          locale: () => this.localization?.backend_locale_,
+          settings: agentTools,
+        });
+      }
 
       const sorting_query_param_ = "sorting" + unique_instance_key_for_state;
       const filter_query_param_prefix_ = "f" + unique_instance_key_for_state + "_";
