@@ -1,0 +1,15 @@
+#!/bin/bash
+# Builds the standalone page-tools script to dist/modern/standalone.js (one file, no imports).
+#
+# DEPICT_AGENT_TOOLS_ORIGIN_TRIAL_TOKEN: an optional Chrome origin-trial token, inlined at build time. Empty by default.
+# A token only counts when the built file is served from the origin it was issued for.
+#
+# This only builds. It publishes and deploys nothing: the package is private and not in the release workflow.
+set -e
+SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
+PACKAGE_DIR="$SCRIPT_DIR/.."
+ROOT_DIR="$PACKAGE_DIR/../.."
+
+cd "$ROOT_DIR"
+DEPICT_AGENT_TOOLS_ORIGIN_TRIAL_TOKEN="${DEPICT_AGENT_TOOLS_ORIGIN_TRIAL_TOKEN:-}" yarn parcel build packages/agent-tools/src/standalone.ts \
+  --target modern --dist-dir packages/agent-tools/dist --no-source-maps --no-cache

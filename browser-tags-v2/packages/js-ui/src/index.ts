@@ -27,6 +27,9 @@ export { embedded_num_products as EmbeddedNumProducts, CategoryTitle } from "@de
 export type { DisplayTransformers } from "@depict-ai/ui";
 
 export { DPC } from "@depict-ai/dpc";
+/* Page tools (WebMCP) for AI agents: off unless the settings say `enabled: true`. */
+export { startAgentTools, stopAgentTools } from "./agent_tools";
+export type { AgentToolsSettings, StartAgentToolsOptions, StartAgentToolsResult } from "./agent_tools";
 export { set_analytics_consent as setAnalyticsConsent } from "@depict-ai/utilishared";
 
 export { version };
