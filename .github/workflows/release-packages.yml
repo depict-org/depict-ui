@@ -209,9 +209,8 @@ jobs:
           git switch -c "${branch}"
           git add -- 'packages/*/package.json' 'packages/*/src/version.ts'
           git commit -m "chore(release): ${label} (${DIST_TAG})"
-          # The branch is the bot's own: a re-run for the same tag replaces it,
-          # and updates the open pull request rather than opening a second one.
-          git push --force origin "${branch}"
+          # A repeated release must not replace an existing records branch.
+          git push origin "${branch}"
           versions=$(for p in packages/*/package.json; do node -p "const j=require('./$p'); j.name + ' ' + j.version"; done)
           fence='```'
           body=$(printf 'Version bumps left by the release workflow run %s/%s/actions/runs/%s (dist-tag %s, publish step: %s).\n\n%s\n%s\n%s\n' \
