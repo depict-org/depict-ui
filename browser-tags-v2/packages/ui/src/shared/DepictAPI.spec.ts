@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
-import { set_analytics_consent } from "@depict-ai/utilishared";
+import { report, set_analytics_consent } from "@depict-ai/utilishared";
 import { DepictAPI, GetListingOptions } from "./DepictAPI";
 import { NativeDepictAPI } from "./native_v4/NativeDepictAPI";
 import * as IdTypes from "../category_listing/IdTypes";
+
+jest.mock("@depict-ai/utilishared", () => ({
+  ...jest.requireActual<typeof import("@depict-ai/utilishared")>("@depict-ai/utilishared"),
+  report: jest.fn(),
+}));
 
 // DepictAPI's network step is overridable (request_raw_, for NativeDepictAPI). These pin what the v3 default sends.
 
@@ -60,19 +65,28 @@ describe("DepictAPI (v3)", () => {
   });
 });
 
-it("returns the failed listing fallback and logs the call once without sending a missing listing id", async () => {
-  const error = jest.spyOn(console, "error").mockImplementation(() => {});
+it("returns the failed listing fallback and reports one warning per call with a missing listing id", async () => {
+  const report_mock = jest.mocked(report);
+  fetch_mock.mockResolvedValue(json({}, 400));
+  const missing_ids = [
+    [undefined, "undefined"],
+    [null, "null"],
+    ["", "an empty string"],
+    ["undefined", 'the literal string "undefined"'],
+    ["null", 'the literal string "null"'],
+  ] as const;
+
+  const console_error = jest.spyOn(console, "error").mockImplementation(() => {});
   try {
-    fetch_mock.mockResolvedValue(json({}, 400));
     for (const API of [NativeDepictAPI, DepictAPI]) {
       const api = new API({});
-      for (const missing_id of [undefined, null, "", "undefined", "null"]) {
+      for (const [missing_id, description] of missing_ids) {
         const request: GetListingOptions = {
           ...base,
           id_type_: IdTypes.LISTING_ID,
           id_to_query_for_: missing_id as unknown as string,
         };
-        error.mockClear();
+        report_mock.mockClear();
         expect(await api.get_listing(request)).toEqual({
           listing_id: "",
           listing_type: "category",
@@ -87,11 +101,16 @@ it("returns the failed listing fallback and logs the call once without sending a
           content_blocks: [],
         });
         expect(fetch_mock).not.toHaveBeenCalled();
-        expect(error.mock.calls).toEqual([
-          ["DepictAPI.get_listing did not send a request because no listing id was provided."],
-        ]);
+        expect(report_mock).toHaveBeenCalledTimes(1);
+        expect(report_mock).toHaveBeenCalledWith(
+          new Error(
+            `The SDK tried to load the listing header, but the page supplied ${description} as its listing ID. The SDK sent no request and returned the empty listing fallback.`
+          ),
+          "warning",
+          { merchant: base.merchant }
+        );
 
-        error.mockClear();
+        report_mock.mockClear();
         expect(
           await api.get_listing_products({ ...request, currentListingForTransformer_: Promise.resolve({} as never) })
         ).toEqual({
@@ -103,12 +122,32 @@ it("returns the failed listing fallback and logs the call once without sending a
           failed: true,
         });
         expect(fetch_mock).not.toHaveBeenCalled();
-        expect(error.mock.calls).toEqual([
-          ["DepictAPI.get_listing_products did not send a request because no listing id was provided."],
-        ]);
+        expect(report_mock).toHaveBeenCalledTimes(1);
+        expect(report_mock).toHaveBeenCalledWith(
+          new Error(
+            `The SDK tried to load the products for a listing, but the page supplied ${description} as its listing ID. The SDK sent no request and returned the empty listing fallback.`
+          ),
+          "warning",
+          { merchant: base.merchant }
+        );
       }
     }
+
+    report_mock.mockClear();
+    fetch_mock.mockResolvedValueOnce(
+      json({ n_hits: 0, displays: [], sorts: [], filters: [], product_listing_request_id: "r" })
+    );
+    const result = await new DepictAPI({}).get_listing_products({
+      ...base,
+      id_type_: IdTypes.LISTING_ID,
+      id_to_query_for_: "l1",
+      currentListingForTransformer_: Promise.resolve({} as never),
+    });
+    expect(result.product_listing_request_id).toBe("r");
+    expect(fetch_mock).toHaveBeenCalledTimes(1);
+    expect(report_mock).not.toHaveBeenCalled();
+    expect(console_error).not.toHaveBeenCalled();
   } finally {
-    error.mockRestore();
+    console_error.mockRestore();
   }
 });

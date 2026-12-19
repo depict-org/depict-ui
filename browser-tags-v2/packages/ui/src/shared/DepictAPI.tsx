@@ -9,6 +9,7 @@ import {
   consented_session_id,
   make_url_with_query_params,
   ModernDisplay,
+  report,
   sort_obj,
 } from "@depict-ai/utilishared";
 import { SearchSuggestionsRequestV3 } from "@depict-ai/types/api/SearchSuggestionsRequestV3";
@@ -312,8 +313,20 @@ export class DepictAPI<
         id_to_query_for_ === "undefined" ||
         id_to_query_for_ === "null")
     ) {
-      const call = kind_ === "listing" ? "get_listing" : "get_listing_products";
-      console.error(`DepictAPI.${call} did not send a request because no listing id was provided.`);
+      const target = kind_ === "listing" ? "the listing header" : "the products for a listing";
+      const missing_id =
+        id_to_query_for_ == null
+          ? String(id_to_query_for_)
+          : id_to_query_for_ === ""
+          ? "an empty string"
+          : `the literal string "${id_to_query_for_}"`;
+      report(
+        new Error(
+          `The SDK tried to load ${target}, but the page supplied ${missing_id} as its listing ID. The SDK sent no request and returned the empty listing fallback.`
+        ),
+        "warning",
+        { merchant: input_req_.merchant }
+      );
       return fallback_response_(input_req_);
     }
 
