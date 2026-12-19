@@ -9,6 +9,7 @@ import {
   consented_session_id,
   make_url_with_query_params,
   ModernDisplay,
+  report,
   sort_obj,
 } from "@depict-ai/utilishared";
 import { SearchSuggestionsRequestV3 } from "@depict-ai/types/api/SearchSuggestionsRequestV3";
@@ -304,6 +305,31 @@ export class DepictAPI<
     id_to_query_for_?: string;
     id_type_?: typeof IdTypes.LISTING_ID | typeof IdTypes.EXTERNAL_ID;
   }) {
+    // A missing listing id must not become a request for "undefined"/"null" or an unscoped V4 browse.
+    if (
+      (kind_ === "listing" || kind_ === "listing_products") &&
+      (id_to_query_for_ == null ||
+        id_to_query_for_ === "" ||
+        id_to_query_for_ === "undefined" ||
+        id_to_query_for_ === "null")
+    ) {
+      const target = kind_ === "listing" ? "the listing header" : "the products for a listing";
+      const missing_id =
+        id_to_query_for_ == null
+          ? String(id_to_query_for_)
+          : id_to_query_for_ === ""
+          ? "an empty string"
+          : `the literal string "${id_to_query_for_}"`;
+      report(
+        new Error(
+          `The SDK tried to load ${target}, but the page supplied ${missing_id} as its listing ID. The SDK sent no request and returned the empty listing fallback.`
+        ),
+        "warning",
+        { merchant: input_req_.merchant }
+      );
+      return fallback_response_(input_req_);
+    }
+
     const cache_obj = this.#get_cache_obj_for_endpoint<O>(endpoint_);
     const with_ids = this.#add_ids_to_request(input_req_);
     const metaData = await this.#get_metadata?.();
