@@ -5,7 +5,7 @@
     "url": "git+https://github.com/depict-org/depict-ui.git",
     "directory": "browser-tags-v2/packages/performance-client"
   },
-  "version": "2.6.26",
+  "version": "2.6.28",
   "packageManager": "yarn@3.2.2",
   "source": "./src/index.ts",
   "types": "ES10/index.d.ts",
@@ -31,7 +31,10 @@
       "engines": {
         "browsers": "last 1 chrome version"
       },
-      "optimize": false
+      "optimize": false,
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "main_latest": {
       "outputFormat": "commonjs",
@@ -40,7 +43,10 @@
       "engines": {
         "browsers": "last 1 chrome version"
       },
-      "optimize": false
+      "optimize": false,
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "module_es10": {
       "outputFormat": "esmodule",
@@ -49,7 +55,10 @@
       "engines": {
         "browsers": "supports array-flat"
       },
-      "optimize": false
+      "optimize": false,
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "main_es10": {
       "outputFormat": "commonjs",
@@ -58,7 +67,10 @@
       "engines": {
         "browsers": "supports array-flat"
       },
-      "optimize": false
+      "optimize": false,
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     }
   },
   "exports": {
@@ -90,6 +102,7 @@
   ],
   "devDependencies": {
     "@babel/core": "latest",
+    "@depict-ai/agent-tools": "workspace:^",
     "@parcel/resolver-default": "^2.10.3",
     "@types/jest": "^29.2.5",
     "@types/node": "^18.11.10",

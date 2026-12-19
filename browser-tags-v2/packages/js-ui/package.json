@@ -5,7 +5,7 @@
     "url": "git+https://github.com/depict-org/depict-ui.git",
     "directory": "browser-tags-v2/packages/js-ui"
   },
-  "version": "4.10.30",
+  "version": "4.10.32",
   "packageManager": "yarn@3.2.2",
   "source": "src/index.ts",
   "types": "ES10/index.d.ts",
@@ -30,7 +30,10 @@
       "engines": {
         "browsers": "last 1 chrome version"
       },
-      "optimize": false
+      "optimize": false,
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "main_latest": {
       "outputFormat": "commonjs",
@@ -39,7 +42,10 @@
       "engines": {
         "browsers": "last 1 chrome version"
       },
-      "optimize": false
+      "optimize": false,
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "module_es10": {
       "outputFormat": "esmodule",
@@ -48,7 +54,10 @@
       "engines": {
         "browsers": "supports array-flat"
       },
-      "optimize": false
+      "optimize": false,
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "main_es10": {
       "outputFormat": "commonjs",
@@ -57,13 +66,20 @@
       "engines": {
         "browsers": "supports array-flat"
       },
-      "optimize": false
+      "optimize": false,
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "css": {
       "source": "src/styles/plain-css-fallback-styling.scss",
       "distDir": "dist/styles"
     },
-    "types": {}
+    "types": {
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
+    }
   },
   "exports": {
     ".": {
@@ -116,6 +132,7 @@
     "@babel/core": "latest",
     "@babel/preset-env": "latest",
     "@babel/preset-typescript": "latest",
+    "@depict-ai/agent-tools": "workspace:^",
     "@parcel/babel-preset-env": "^2.10.3",
     "@parcel/resolver-default": "^2.10.3",
     "@types/node": "^18.13.0",

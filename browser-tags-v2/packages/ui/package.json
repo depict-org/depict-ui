@@ -5,7 +5,7 @@
     "url": "git+https://github.com/depict-org/depict-ui.git",
     "directory": "browser-tags-v2/packages/ui"
   },
-  "version": "4.10.33",
+  "version": "4.10.35",
   "description": "Base package containing the actual UI of Depict UI along with translations, with a not-simplified API. We recommend using @depict-ai/js-ui or @depict-ai/react-ui instead.",
   "packageManager": "yarn@3.2.2",
   "sass": "styles.scss",
@@ -38,7 +38,10 @@
       "context": "node",
       "engines": {
         "browsers": "last 1 chrome version"
-      }
+      },
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "localesCommonJS_latest": {
       "isLibrary": true,
@@ -49,7 +52,10 @@
       "context": "node",
       "engines": {
         "browsers": "last 1 chrome version"
-      }
+      },
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "client_esmodule_latest": {
       "isLibrary": true,
@@ -60,7 +66,10 @@
       "distDir": "dist/client/esmodule_latest",
       "engines": {
         "browsers": "last 1 chrome version"
-      }
+      },
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "client_commonjs_latest": {
       "isLibrary": true,
@@ -71,7 +80,10 @@
       "distDir": "dist/client/commonjs_latest",
       "engines": {
         "browsers": "last 1 chrome version"
-      }
+      },
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "server_esmodule_latest": {
       "isLibrary": true,
@@ -82,7 +94,10 @@
       "distDir": "dist/server/esmodule_latest",
       "engines": {
         "browsers": "last 1 chrome version"
-      }
+      },
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "server_commonjs_latest": {
       "isLibrary": true,
@@ -93,7 +108,10 @@
       "distDir": "dist/server/commonjs_latest",
       "engines": {
         "browsers": "last 1 chrome version"
-      }
+      },
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "localesModule_ES10": {
       "isLibrary": true,
@@ -104,7 +122,10 @@
       "context": "node",
       "engines": {
         "browsers": "supports array-flat"
-      }
+      },
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "localesCommonJS_ES10": {
       "isLibrary": true,
@@ -115,7 +136,10 @@
       "context": "node",
       "engines": {
         "browsers": "supports array-flat"
-      }
+      },
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "client_esmodule_ES10": {
       "isLibrary": true,
@@ -126,7 +150,10 @@
       "distDir": "dist/client/esmodule_ES10",
       "engines": {
         "browsers": "supports array-flat"
-      }
+      },
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "client_commonjs_ES10": {
       "isLibrary": true,
@@ -137,7 +164,10 @@
       "distDir": "dist/client/commonjs_ES10",
       "engines": {
         "browsers": "supports array-flat"
-      }
+      },
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "server_esmodule_ES10": {
       "isLibrary": true,
@@ -148,7 +178,10 @@
       "distDir": "dist/server/esmodule_ES10",
       "engines": {
         "browsers": "supports array-flat"
-      }
+      },
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     },
     "server_commonjs_ES10": {
       "isLibrary": true,
@@ -159,7 +192,10 @@
       "distDir": "dist/server/commonjs_ES10",
       "engines": {
         "browsers": "supports array-flat"
-      }
+      },
+      "includeNodeModules": [
+        "@depict-ai/agent-tools"
+      ]
     }
   },
   "files": [
@@ -226,6 +262,7 @@
     "@babel/core": "latest",
     "@babel/preset-env": "latest",
     "@babel/preset-typescript": "latest",
+    "@depict-ai/agent-tools": "workspace:^",
     "@depict-ai/v4-types": "^6.0.0",
     "@jest/globals": "^29.3.1",
     "@parcel/babel-preset-env": "^2.10.3",

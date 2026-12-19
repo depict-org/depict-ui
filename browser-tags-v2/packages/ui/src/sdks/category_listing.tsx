@@ -16,6 +16,7 @@ import { ProductListingWithPageURL } from "../category_listing/types";
 import { ModernDisplayWithPageUrl, SomethingTakingADisplayTransformers } from "../shared/display_transformer_types";
 import { ListingQuery } from "./types";
 import { ContentBlockHistoryState } from "../category_listing/helpers/useBackendContentBlocks";
+import { startAgentTools } from "@depict-ai/agent-tools";
 
 type GeneralCategoryListingOptions = {
   market: string;
@@ -24,6 +25,12 @@ type GeneralCategoryListingOptions = {
   unique_instance_key_for_state?: string;
   on_navigation?: OnNavigation;
   listing_query_state_key?: string; // key provided by js-ui to store the listing_id in url_state
+  /**
+   * Registers Depict's read-only shopping tools with browsers that offer page tools (WebMCP) to AI agents, reading the
+   * native V4 API for this instance's merchant, market and locale. Off unless `enabled` is `true`; does nothing in
+   * browsers without page tools or on the server. `tools` narrows the set; `wording` picks the description text.
+   */
+  agentTools?: { enabled: boolean; tools?: string[]; wording?: "a" | "b" };
 };
 
 type CategoryConstructorOptionsWithApi<
@@ -151,6 +158,7 @@ export class DepictCategory<
     display_transformers,
     unique_instance_key_for_state = "",
     listing_query_state_key,
+    agentTools,
     ...props_on_class
   }: DepictCategoryConstructorOptions<InputDisplay, OutputDisplay>) {
     const owner = getOwner() || createRoot(() => getOwner()!); // we might have an owner, if so, pass it on. Otherwise, create one so solid doesn't print warnings to the console
@@ -161,6 +169,14 @@ export class DepictCategory<
         throw new Error("You can only have one instance of DepictCategory with the same uniqueInstanceKeyForState");
       }
       Object.assign(this, props_on_class); // set initial signal values
+      if (agentTools?.enabled === true && !isServer) {
+        void startAgentTools({
+          merchant: () => this.merchant,
+          market: () => this.market,
+          locale: () => this.localization?.backend_locale_,
+          settings: agentTools,
+        });
+      }
       preserve_items_in_history_dot_state();
 
       this.#router = new PseudoRouter("hard_navigation", listing_query_state_key);
