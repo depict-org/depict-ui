@@ -54,6 +54,11 @@
   .header_overrides {
     display: flex;
   }
+  .analytics_consent {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
   .x-debug_option {
     display: flex;
     align-items: center;
