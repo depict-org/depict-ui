@@ -10,6 +10,7 @@ import { useParams } from "@solidjs/router";
 import { Title } from "@solidjs/meta";
 import { useTopLevelContext } from "~/helpers/useTopLevelContext";
 import { useGap } from "~/helpers/GapProvider";
+import { analyticsConsent } from "~/components/AnalyticsConsentControl";
 
 export function NonSearchListingPage() {
   const params = useParams();
@@ -55,21 +56,24 @@ export function NonSearchListingPage() {
         <Show when={show_listing_selector()}>
           <ListingSelector />
         </Show>
-        <DepictCategoryPage
-          layout={layout()}
-          depict_category={depict_category}
-          grid_spacing={spacing()}
-          cols_at_size={cols_at_size}
-          product_card_template={(d, i) =>
-            ProductCard({
-              raw_display: d as any,
-              info: i,
-              localization: () => depict_category.localization,
-              is_actually_routing,
-            })
-          }
-          category_title={CategoryTitle}
-        />
+        {/* Mounting the page again loads the listing with the new consent state, without reloading the page. */}
+        <Show when={analyticsConsent()} keyed>
+          <DepictCategoryPage
+            layout={layout()}
+            depict_category={depict_category}
+            grid_spacing={spacing()}
+            cols_at_size={cols_at_size}
+            product_card_template={(d, i) =>
+              ProductCard({
+                raw_display: d as any,
+                info: i,
+                localization: () => depict_category.localization,
+                is_actually_routing,
+              })
+            }
+            category_title={CategoryTitle}
+          />
+        </Show>
       </div>
     </main>
   );
