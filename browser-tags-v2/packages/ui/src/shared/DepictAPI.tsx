@@ -146,12 +146,16 @@ export class DepictAPI<
   #add_ids_to_request = <
     T extends BaseSearchRequestV3 | SearchSuggestionsRequestV3 | ProductListingRequestV3 | GetListingOptions,
   >(
-    input_req: T
+    input_req: T,
+    withConsentField = false
   ) => {
-    const request = { ...input_req };
+    const request: T & Pick<ProductListingRequestV3, "analytics_consent"> = { ...input_req };
     const id = consented_session_id(request.session_id ?? this.#get_session_id?.());
     if (id) request.session_id = id;
     else delete request.session_id;
+    // The id is non-empty only when consent is granted, so the field and the id come from one consent read.
+    if (withConsentField && id) request.analytics_consent = "granted";
+    else delete request.analytics_consent;
     return request;
   };
 
@@ -331,7 +335,7 @@ export class DepictAPI<
     }
 
     const cache_obj = this.#get_cache_obj_for_endpoint<O>(endpoint_);
-    const with_ids = this.#add_ids_to_request(input_req_);
+    const with_ids = this.#add_ids_to_request(input_req_, kind_ === "listing_products");
     const metaData = await this.#get_metadata?.();
     const request = metaData ? Object.assign(with_ids, { metadata: metaData }) : with_ids;
     const sorted_request = sort_obj(request);
