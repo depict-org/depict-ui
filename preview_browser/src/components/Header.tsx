@@ -25,6 +25,7 @@ import {
 import { Cart } from "~/components/Cart";
 import { createStore, reconcile } from "solid-js/store";
 import { HeadersModalElements } from "~/components/HeadersModalElements";
+import { AnalyticsConsentControl } from "~/components/AnalyticsConsentControl";
 import {
   ALLOWED_BASE_URL_HOSTS_DESCRIPTION,
   base_url_param_name,
@@ -253,6 +254,7 @@ export function Header() {
             <label for="darkmode-blocked">Block darkmode</label>
           </div>
         </Show>
+        <AnalyticsConsentControl />
         <div class="depict plp open_cart">
           <button
             class="minor"
