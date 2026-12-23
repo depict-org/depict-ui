@@ -7,6 +7,7 @@ import {
   dwarn,
   fetch_retry,
   consented_session_id,
+  get_analytics_consent,
   make_url_with_query_params,
   ModernDisplay,
   report,
@@ -424,11 +425,27 @@ export class DepictAPI<
   protected async request_raw_(call: DepictAPIRawCall): Promise<any> {
     const { endpoint_, method_, request_, body_ } = call;
     const is_post = method_ === "POST";
-    const url_to_request = is_post ? endpoint_ : make_url_with_query_params(endpoint_, request_);
-    const api_response: false | Response = await fetch_retry(add_version_query_params(url_to_request), {
-      method: method_,
-      ...(is_post ? { body: body_ } : {}),
-    });
+    const url_for = (request: object) =>
+      add_version_query_params(is_post ? endpoint_ : make_url_with_query_params(endpoint_, request));
+    const api_response: false | Response = await fetch_retry(
+      url_for(request_),
+      { method: method_, ...(is_post ? { body: body_ } : {}) },
+      undefined,
+      {
+        // A retry can come after the shopper withdrew consent, so every attempt reads consent again and, unless it is
+        // granted, leaves out the session id and the consent field. The rest of the request stays as it was.
+        useFetch_: (url, options) => {
+          if (get_analytics_consent() === "granted") return fetch(url, options);
+          const withoutConsent: { session_id?: string; analytics_consent?: string } = { ...request_ };
+          delete withoutConsent.session_id;
+          delete withoutConsent.analytics_consent;
+          return fetch(url_for(withoutConsent), {
+            ...options,
+            ...(is_post ? { body: JSON.stringify(withoutConsent) } : {}),
+          });
+        },
+      }
+    );
     if (!api_response || (call.kind_ !== "suggest" && api_response.status !== 200)) {
       return undefined;
     }

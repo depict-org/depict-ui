@@ -219,3 +219,23 @@ it("sends neither the session id nor analytics_consent when consent is withdrawn
   expect(body).not.toHaveProperty("analytics_consent");
   expect(body).not.toHaveProperty("session_id");
 });
+
+it("retries a failed listing request without the session id or analytics_consent once consent is withdrawn", async () => {
+  fetch_mock.mockResolvedValueOnce(new Response("down", { status: 503 }));
+  fetch_mock.mockResolvedValueOnce(
+    json({ n_hits: 0, displays: [], sorts: [], filters: [], product_listing_request_id: "r" })
+  );
+  const pending = new DepictAPI({}).get_listing_products({
+    ...base,
+    id_type_: IdTypes.LISTING_ID,
+    id_to_query_for_: "l1",
+    currentListingForTransformer_: Promise.resolve({} as never),
+  });
+  // The first attempt answers 503 and the retry waits about 100 ms; consent is withdrawn during that wait.
+  await new Promise(resolve => setTimeout(resolve, 20));
+  set_analytics_consent(false);
+  await pending;
+  const [first_body, retry_body] = fetch_mock.mock.calls.map(call => JSON.parse(String(call[1]?.body)));
+  expect(first_body).toMatchObject({ analytics_consent: "granted", session_id: "s1" });
+  expect(retry_body).toEqual({ merchant: base.merchant, market: base.market, locale: base.locale });
+});
