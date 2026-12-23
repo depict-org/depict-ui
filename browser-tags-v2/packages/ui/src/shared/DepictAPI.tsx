@@ -59,9 +59,11 @@ export interface GetListingOptions extends Omit<GetListingRequest, "listing_id">
 /**
  * One read DepictAPI makes, as the transport sees it. `request_` is the v3 request as DepictAPI would send it (with
  * session_id and metadata added), `body_` its JSON. A transport answers with the v3-shaped JSON response, or undefined
- * when the request failed (DepictAPI then serves its fallback response).
+ * when the request failed (DepictAPI then serves its fallback response). A transport that sent the request without
+ * its session id, because consent was withdrawn before a retry, sets `sent_without_consent_`, so the answer is not cached
+ * under the consented request.
  */
-export type DepictAPIRawCall =
+export type DepictAPIRawCall = { sent_without_consent_?: true } & (
   | {
       kind_: "search" | "related";
       endpoint_: string;
@@ -87,7 +89,8 @@ export type DepictAPIRawCall =
       method_: "GET";
       request_: SearchSuggestionsRequestV3 & { session_id?: string; metadata?: string };
       body_?: never;
-    };
+    }
+);
 
 /**
  * Class that handles all communication done in PLP code with the Depict API. (Notably not for recommendations currently).
@@ -355,19 +358,20 @@ export class DepictAPI<
 
     let resolve_in_progress: (value: O | PromiseLike<O>) => void;
     cache_obj.in_progress_[body] = new Promise<O>(r => (resolve_in_progress = r));
+    const call = {
+      kind_,
+      endpoint_,
+      method_,
+      request_: sorted_request,
+      body_: body,
+      id_to_query_for_,
+      id_type_,
+    } as DepictAPIRawCall;
     try {
       return_successfully: {
         let result: O;
         try {
-          const unmodified_result = await this.request_raw_({
-            kind_,
-            endpoint_,
-            method_,
-            request_: sorted_request,
-            body_: body,
-            id_to_query_for_,
-            id_type_,
-          } as DepictAPIRawCall);
+          const unmodified_result = await this.request_raw_(call);
           if (unmodified_result === undefined) {
             break return_successfully;
           }
@@ -386,8 +390,10 @@ export class DepictAPI<
         // Here result actually becomes O
         result = modify_fiters_to_group_title_as_field(result);
 
-        cache_obj.cache_[body] = new WeakRef(result);
         resolve_in_progress!(result);
+        // An answer fetched without consent must not be served later to the consented request this body stands for.
+        if (call.sent_without_consent_) return result;
+        cache_obj.cache_[body] = new WeakRef(result);
 
         setTimeout(
           catchify(() => {
@@ -435,7 +441,8 @@ export class DepictAPI<
         // A retry can come after the shopper withdrew consent, so every attempt reads consent again and, unless it is
         // granted, leaves out the session id and the consent field. The rest of the request stays as it was.
         useFetch_: (url, options) => {
-          if (get_analytics_consent() === "granted") return fetch(url, options);
+          if (get_analytics_consent() === "granted" || !request_.session_id) return fetch(url, options);
+          call.sent_without_consent_ = true;
           const withoutConsent: { session_id?: string; analytics_consent?: string } = { ...request_ };
           delete withoutConsent.session_id;
           delete withoutConsent.analytics_consent;

@@ -220,17 +220,20 @@ it("sends neither the session id nor analytics_consent when consent is withdrawn
   expect(body).not.toHaveProperty("session_id");
 });
 
-it("retries a failed listing request without the session id or analytics_consent once consent is withdrawn", async () => {
-  fetch_mock.mockResolvedValueOnce(new Response("down", { status: 503 }));
-  fetch_mock.mockResolvedValueOnce(
-    json({ n_hits: 0, displays: [], sorts: [], filters: [], product_listing_request_id: "r" })
-  );
-  const pending = new DepictAPI({}).get_listing_products({
+it("retries a failed listing request without the session id or analytics_consent once consent is withdrawn, and does not cache that answer for consent", async () => {
+  const listing_request = {
     ...base,
     id_type_: IdTypes.LISTING_ID,
     id_to_query_for_: "l1",
     currentListingForTransformer_: Promise.resolve({} as never),
-  });
+  } as const;
+  const listing_response = (request_id: string) =>
+    json({ n_hits: 0, displays: [], sorts: [], filters: [], product_listing_request_id: request_id });
+  fetch_mock.mockResolvedValueOnce(new Response("down", { status: 503 }));
+  fetch_mock.mockResolvedValueOnce(listing_response("without consent"));
+  fetch_mock.mockResolvedValueOnce(listing_response("with consent"));
+  const api = new DepictAPI({});
+  const pending = api.get_listing_products(listing_request);
   // The first attempt answers 503 and the retry waits about 100 ms; consent is withdrawn during that wait.
   await new Promise(resolve => setTimeout(resolve, 20));
   set_analytics_consent(false);
@@ -238,4 +241,10 @@ it("retries a failed listing request without the session id or analytics_consent
   const [first_body, retry_body] = fetch_mock.mock.calls.map(call => JSON.parse(String(call[1]?.body)));
   expect(first_body).toMatchObject({ analytics_consent: "granted", session_id: "s1" });
   expect(retry_body).toEqual({ merchant: base.merchant, market: base.market, locale: base.locale });
+
+  // The shopper allows analytics again and the merchant's session id is the same, so the request equals the first one.
+  set_analytics_consent(true);
+  const again = await api.get_listing_products(listing_request);
+  expect(fetch_mock).toHaveBeenCalledTimes(3);
+  expect(again.product_listing_request_id).toBe("with consent");
 });
