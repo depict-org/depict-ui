@@ -93,6 +93,10 @@ export interface ProductListingRequestV3 {
    */
   session_id?: string;
   /**
+   * Set only when the shopper granted analytics consent. Absent means no consent: the request then carries no session_id either.
+   */
+  analytics_consent?: "granted";
+  /**
    * Metadata that can be used to modify the behaviour of the search.
    */
   metadata?: {
