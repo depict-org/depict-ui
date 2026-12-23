@@ -7,6 +7,7 @@ import {
   dwarn,
   fetch_retry,
   consented_session_id,
+  get_analytics_consent,
   make_url_with_query_params,
   ModernDisplay,
   report,
@@ -58,9 +59,11 @@ export interface GetListingOptions extends Omit<GetListingRequest, "listing_id">
 /**
  * One read DepictAPI makes, as the transport sees it. `request_` is the v3 request as DepictAPI would send it (with
  * session_id and metadata added), `body_` its JSON. A transport answers with the v3-shaped JSON response, or undefined
- * when the request failed (DepictAPI then serves its fallback response).
+ * when the request failed (DepictAPI then serves its fallback response). A transport that sent the request without
+ * its session id, because consent was withdrawn before a retry, sets `sent_without_consent_`, so the answer is not cached
+ * under the consented request.
  */
-export type DepictAPIRawCall =
+export type DepictAPIRawCall = { sent_without_consent_?: true } & (
   | {
       kind_: "search" | "related";
       endpoint_: string;
@@ -86,7 +89,8 @@ export type DepictAPIRawCall =
       method_: "GET";
       request_: SearchSuggestionsRequestV3 & { session_id?: string; metadata?: string };
       body_?: never;
-    };
+    }
+);
 
 /**
  * Class that handles all communication done in PLP code with the Depict API. (Notably not for recommendations currently).
@@ -146,12 +150,16 @@ export class DepictAPI<
   #add_ids_to_request = <
     T extends BaseSearchRequestV3 | SearchSuggestionsRequestV3 | ProductListingRequestV3 | GetListingOptions,
   >(
-    input_req: T
+    input_req: T,
+    withConsentField = false
   ) => {
-    const request = { ...input_req };
+    const request: T & Pick<ProductListingRequestV3, "analytics_consent"> = { ...input_req };
     const id = consented_session_id(request.session_id ?? this.#get_session_id?.());
     if (id) request.session_id = id;
     else delete request.session_id;
+    // The id is non-empty only when consent is granted, so the field and the id come from one consent read.
+    if (withConsentField && id) request.analytics_consent = "granted";
+    else delete request.analytics_consent;
     return request;
   };
 
@@ -331,8 +339,9 @@ export class DepictAPI<
     }
 
     const cache_obj = this.#get_cache_obj_for_endpoint<O>(endpoint_);
-    const with_ids = this.#add_ids_to_request(input_req_);
+    // Consent is read after the metadata wait, so the request reflects consent when it is sent.
     const metaData = await this.#get_metadata?.();
+    const with_ids = this.#add_ids_to_request(input_req_, kind_ === "listing_products");
     const request = metaData ? Object.assign(with_ids, { metadata: metaData }) : with_ids;
     const sorted_request = sort_obj(request);
 
@@ -349,19 +358,20 @@ export class DepictAPI<
 
     let resolve_in_progress: (value: O | PromiseLike<O>) => void;
     cache_obj.in_progress_[body] = new Promise<O>(r => (resolve_in_progress = r));
+    const call = {
+      kind_,
+      endpoint_,
+      method_,
+      request_: sorted_request,
+      body_: body,
+      id_to_query_for_,
+      id_type_,
+    } as DepictAPIRawCall;
     try {
       return_successfully: {
         let result: O;
         try {
-          const unmodified_result = await this.request_raw_({
-            kind_,
-            endpoint_,
-            method_,
-            request_: sorted_request,
-            body_: body,
-            id_to_query_for_,
-            id_type_,
-          } as DepictAPIRawCall);
+          const unmodified_result = await this.request_raw_(call);
           if (unmodified_result === undefined) {
             break return_successfully;
           }
@@ -380,8 +390,10 @@ export class DepictAPI<
         // Here result actually becomes O
         result = modify_fiters_to_group_title_as_field(result);
 
-        cache_obj.cache_[body] = new WeakRef(result);
         resolve_in_progress!(result);
+        // An answer fetched without consent must not be served later to the consented request this body stands for.
+        if (call.sent_without_consent_) return result;
+        cache_obj.cache_[body] = new WeakRef(result);
 
         setTimeout(
           catchify(() => {
@@ -419,11 +431,28 @@ export class DepictAPI<
   protected async request_raw_(call: DepictAPIRawCall): Promise<any> {
     const { endpoint_, method_, request_, body_ } = call;
     const is_post = method_ === "POST";
-    const url_to_request = is_post ? endpoint_ : make_url_with_query_params(endpoint_, request_);
-    const api_response: false | Response = await fetch_retry(add_version_query_params(url_to_request), {
-      method: method_,
-      ...(is_post ? { body: body_ } : {}),
-    });
+    const url_for = (request: object) =>
+      add_version_query_params(is_post ? endpoint_ : make_url_with_query_params(endpoint_, request));
+    const api_response: false | Response = await fetch_retry(
+      url_for(request_),
+      { method: method_, ...(is_post ? { body: body_ } : {}) },
+      undefined,
+      {
+        // A retry can come after the shopper withdrew consent, so every attempt reads consent again and, unless it is
+        // granted, leaves out the session id and the consent field. The rest of the request stays as it was.
+        useFetch_: (url, options) => {
+          if (get_analytics_consent() === "granted" || !request_.session_id) return fetch(url, options);
+          call.sent_without_consent_ = true;
+          const withoutConsent: { session_id?: string; analytics_consent?: string } = { ...request_ };
+          delete withoutConsent.session_id;
+          delete withoutConsent.analytics_consent;
+          return fetch(url_for(withoutConsent), {
+            ...options,
+            ...(is_post ? { body: JSON.stringify(withoutConsent) } : {}),
+          });
+        },
+      }
+    );
     if (!api_response || (call.kind_ !== "suggest" && api_response.status !== 200)) {
       return undefined;
     }
@@ -440,8 +469,8 @@ export class DepictAPI<
   async suggest(
     input_req: SearchSuggestionsRequestV3
   ): Promise<SearchSuggestionsResponseAfterURLCreator & { failed?: true }> {
-    const with_ids = this.#add_ids_to_request(input_req);
     const metaData = await this.#get_metadata?.();
+    const with_ids = this.#add_ids_to_request(input_req);
     const request = metaData ? Object.assign(with_ids, { metadata: JSON.stringify(metaData) }) : with_ids;
 
     attempt_to_return_api_response: {
