@@ -199,3 +199,23 @@ describe("the listing products request and analytics consent", () => {
     expect(after.product_listing_request_id).toBe("after consent");
   });
 });
+
+it("sends neither the session id nor analytics_consent when consent is withdrawn while metadata is loading", async () => {
+  let resolve_metadata!: (metadata: { [k: string]: string }) => void;
+  const api = new DepictAPI({ get_metadata: () => new Promise(resolve => (resolve_metadata = resolve)) });
+  fetch_mock.mockResolvedValueOnce(
+    json({ n_hits: 0, displays: [], sorts: [], filters: [], product_listing_request_id: "r" })
+  );
+  const pending = api.get_listing_products({
+    ...base,
+    id_type_: IdTypes.LISTING_ID,
+    id_to_query_for_: "l1",
+    currentListingForTransformer_: Promise.resolve({} as never),
+  });
+  set_analytics_consent(false);
+  resolve_metadata({ source: "test" });
+  await pending;
+  const body = JSON.parse(String(fetch_mock.mock.calls[0][1]?.body));
+  expect(body).not.toHaveProperty("analytics_consent");
+  expect(body).not.toHaveProperty("session_id");
+});

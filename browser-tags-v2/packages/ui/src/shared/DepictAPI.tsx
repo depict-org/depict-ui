@@ -335,8 +335,9 @@ export class DepictAPI<
     }
 
     const cache_obj = this.#get_cache_obj_for_endpoint<O>(endpoint_);
-    const with_ids = this.#add_ids_to_request(input_req_, kind_ === "listing_products");
+    // Consent is read after the metadata wait, so the request reflects consent when it is sent.
     const metaData = await this.#get_metadata?.();
+    const with_ids = this.#add_ids_to_request(input_req_, kind_ === "listing_products");
     const request = metaData ? Object.assign(with_ids, { metadata: metaData }) : with_ids;
     const sorted_request = sort_obj(request);
 
@@ -444,8 +445,8 @@ export class DepictAPI<
   async suggest(
     input_req: SearchSuggestionsRequestV3
   ): Promise<SearchSuggestionsResponseAfterURLCreator & { failed?: true }> {
-    const with_ids = this.#add_ids_to_request(input_req);
     const metaData = await this.#get_metadata?.();
+    const with_ids = this.#add_ids_to_request(input_req);
     const request = metaData ? Object.assign(with_ids, { metadata: JSON.stringify(metaData) }) : with_ids;
 
     attempt_to_return_api_response: {
