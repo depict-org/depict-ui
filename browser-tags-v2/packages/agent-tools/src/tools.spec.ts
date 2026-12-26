@@ -160,11 +160,12 @@ describe("merchant_browse_collection", () => {
   });
 
   it("resumes with next exactly after the last product returned, on the same V4 page", async () => {
-    const { call, calls } = setup({ "/browse": call => browseResponse(call.params.get("cursor") ? cards(49, 60) : cards(1, 48), { cursor: call.params.get("cursor") ? undefined : "v4page2" }) });
+    const { call, calls } = setup({ "/browse": () => browseResponse(cards(1, 48), { cursor: "v4page2" }) });
     const first = await call("merchant_browse_collection", { collection_id: "l-women" });
     const second = await call("merchant_browse_collection", { collection_id: "l-women", cursor: first.next });
     expect(second.products[0]).toMatchObject({ position: 13, title: "Synthetic tee 13" });
     expect(second.products.map(product => product.position)).toEqual(Array.from({ length: 12 }, (_, i) => 13 + i));
+    expect(calls[1].method).toBe("GET");
     expect(calls[1].params.get("cursor")).toBeNull();
     expect(second.order_meaning).toContain("continues the same order");
     expect(second.order_meaning).toContain("its first product is at position 13");
@@ -214,9 +215,17 @@ describe("merchant_browse_collection", () => {
       p3: cards(21, 30, n => ({ variants: [{ product_id: `v-${n}`, size: n === 29 ? "XL" : "S", in_stock: true }] })),
     };
     const next: Record<string, string | undefined> = { first: "p2", p2: "p3", p3: "p4" };
-    const { call, calls } = setup({ "/browse": call => browseResponse(pages[call.params.get("cursor") ?? "first"], { cursor: next[call.params.get("cursor") ?? "first"] }) });
+    const { call, calls } = setup({
+      "/browse": request => {
+        const page = request.body?.cursor ?? "first";
+        return browseResponse(pages[page], { cursor: next[page] });
+      },
+    });
     const result = await call("merchant_browse_collection", { collection_id: "l-women", size: "XL" });
     expect(calls).toHaveLength(3);
+    expect(calls[1].body).toEqual({
+      market: "se", locale: "sv-SE", listing: { id: "l-women" }, filter_by: "in_stock:=true", include: ["listing"], limit: 100, cursor: "p2",
+    });
     expect(result.products.map(product => [product.position, product.title])).toEqual([
       [1, "Synthetic tee 1"],
       [2, "Synthetic tee 15"],
@@ -254,6 +263,24 @@ describe("merchant_browse_collection", () => {
 });
 
 describe("merchant_search", () => {
+  it("sends a 6,000-character V4 cursor unchanged in the next browse POST", async () => {
+    const cursor = "Az0-_9".repeat(1000);
+    const { call, calls } = setup({
+      "/browse": request => request.body ? browseResponse([card(13)]) : browseResponse(cards(1, 12), { cursor }),
+    });
+    const args = { query: "black & white tee" };
+    const first = await call("merchant_search", args);
+    expect(first.next).toBeDefined();
+    const second = await call("merchant_search", { ...args, cursor: first.next });
+    expect(second).toMatchObject({ products: [{ position: 13, id: "g-13" }] });
+    expect(calls[1]).toMatchObject({
+      method: "POST",
+      url: `${API}/v4/synthetic-store/browse`,
+      headers: { [AGENT_TOOL_HEADER]: "merchant_search", "content-type": "application/json" },
+      body: { market: "se", locale: "sv-SE", ...args, filter_by: "in_stock:=true", include: [], limit: 48, cursor },
+    });
+  });
+
   it("returns at most 12 of the store's search results in its order, with the query sent to V4's browse", async () => {
     const { call, calls } = setup({ "/browse": () => browseResponse(cards(1, 48), { keyword_matched: true }) });
     const result = await call("merchant_search", { query: "black & white tee" });

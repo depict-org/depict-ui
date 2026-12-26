@@ -3,6 +3,7 @@
  * and price here is made up: depict-ui is a public repository, so no real merchant data goes in.
  */
 import type {
+  BrowseRequest,
   BrowseResponse,
   ContextResponse,
   ListingNode,
@@ -80,6 +81,8 @@ export function recommendationsResponse(products: Product[], anchorId?: string):
 export interface RecordedCall {
   url: string;
   path: string;
+  method: string;
+  body?: BrowseRequest;
   params: URLSearchParams;
   headers: Record<string, string>;
 }
@@ -91,7 +94,11 @@ export function fakeV4(routes: { [path: string]: (call: RecordedCall) => unknown
     const url = String(input);
     const parsed = new URL(url);
     const path = parsed.pathname.replace(/^\/v4\/[^/]+/, "");
-    const call: RecordedCall = { url, path, params: parsed.searchParams, headers: { ...(init?.headers as Record<string, string>) } };
+    const call: RecordedCall = {
+      url, path, params: parsed.searchParams, headers: { ...(init?.headers as Record<string, string>) },
+      method: init?.method ?? "GET",
+      body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined,
+    };
     calls.push(call);
     const route = routes[path];
     const answer = route ? route(call) : { status: 404, body: { error: { code: "not_found", message: "no route" } } };
