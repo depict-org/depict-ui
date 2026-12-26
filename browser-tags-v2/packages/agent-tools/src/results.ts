@@ -232,7 +232,7 @@ export function encodeNext(position: PagePosition): string {
 
 export function decodeNext(token: unknown): PagePosition {
   if (token === undefined || token === null || token === "") return { offset: 0, returned: 0 };
-  if (typeof token !== "string" || token.length > 2048 || !/^[A-Za-z0-9_-]+$/.test(token)) {
+  if (typeof token !== "string" || !/^[A-Za-z0-9_-]+$/.test(token)) {
     throw new ArgumentError("cursor must be the next value from an earlier answer of this tool.");
   }
   let value: unknown;
