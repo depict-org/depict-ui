@@ -48,7 +48,7 @@ jobs:
       - run: yarn install --immutable
       - run: yarn workspace @depict-ai/utilishared build
       - name: Test content card calculations
-        run: yarn jest --config packages/ui/jest.config.json --runTestsByPath packages/ui/src/shared/components/PLPResults/create_content_blocks.spec.ts --runInBand
+        run: yarn jest --config packages/ui/jest.config.json --runTestsByPath packages/ui/src/shared/components/PLPResults/create_content_blocks.spec.ts packages/ui/src/shared/helper_functions/card_rendering/render_displays.spec.tsx --runInBand
       - name: Test tracking consent
         run: yarn jest --config jest.config.json --runTestsByPath packages/utilishared/src/tracking/analytics_consent.spec.ts packages/utilishared/src/tracking/event_queue.spec.ts packages/performance-client/src/PerformanceClient.spec.ts packages/ui/src/shared/DepictAPI.spec.ts --runInBand
       - name: Build the browser fixture
