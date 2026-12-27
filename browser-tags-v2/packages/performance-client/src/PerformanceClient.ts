@@ -163,7 +163,7 @@ export class PerformanceClient {
 
     // A shop can call trackProductCard directly without putting a marker on the card.
     const passed = current_tracking_data(card) ? undefined : { [tracking_keys[type]]: tracking_id };
-    let clicked: ReturnType<typeof current_tracking_data>;
+    let clicked = current_tracking_data(card) ?? passed;
     // Read before a shop handler can replace the card's id. Send only if the click bubbles to the card.
     card.addEventListener(
       "click",

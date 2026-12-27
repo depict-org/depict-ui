@@ -95,13 +95,18 @@ it("skips a click after the shop removes the card's marker", () => {
   expect(depict_click).not.toHaveBeenCalled();
 });
 
-it("uses the id passed to trackProductCard for a card without a marker", () => {
+it("uses the manual id for both clicks when tracking starts during the first click", () => {
   const card = document.createElement("div");
-  client().trackProductCard(card, "manual", ProductCardType.SearchResult);
+  const link = document.createElement("a");
+  card.append(link);
+  const performanceClient = client();
+  const startTracking = () => performanceClient.trackProductCard(card, "manual", ProductCardType.SearchResult);
+  link.addEventListener("click", startTracking, { once: true });
 
-  card.click();
+  link.click();
+  link.click();
 
-  expect(depict_click).toHaveBeenCalledWith(expect.objectContaining({ search_result_id: "manual" }));
+  expect(depict_click.mock.calls.map(([event]) => event.search_result_id)).toEqual(["manual", "manual"]);
 });
 
 it("sets the event API from the api option, and leaves it alone without one", () => {
