@@ -115,25 +115,21 @@ export function render_displays<T extends Display | FeaturedInDisplay>({
 
         const node_accessor = unwrap_solid_jsx_element(product_card_resource);
         createEffect(() => {
-          const product_card_nodes = node_accessor();
-          const display = display_accessor();
-          const elements: Element[] = [];
-          for (let i = 0; i < product_card_nodes.length; i++) {
-            const element = product_card_nodes[i];
-            if (!(element instanceof Element)) continue;
-
-            elements.push(element);
-
-            // Add tracking ids
+          // The template keeps its display when only the result IDs change. Read the latest IDs from the answer.
+          const display = displays_by_key_().get(product_id);
+          if (!display) return;
+          for (const element of node_accessor()) {
             if (!(element instanceof HTMLElement)) continue; // Apparently only HTMLElements have dataset
-            for (let i = 0; i < result_ids.length; i++) {
-              const id = result_ids[i];
+            for (const id of result_ids) {
               const value = display[id];
               if (value) {
                 Object.assign(element.dataset, camelCasifyObject({ [id]: value }));
               }
             }
           }
+        });
+        createEffect(() => {
+          const elements = node_accessor().filter((node): node is Element => node instanceof Element);
           do_per_elements_?.(elements, index);
         });
 
