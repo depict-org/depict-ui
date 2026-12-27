@@ -2,6 +2,8 @@ import { randomUUID, webcrypto } from "node:crypto";
 
 Object.defineProperty(crypto, "randomUUID", { configurable: true, value: randomUUID });
 
+const depict_click = jest.fn();
+const onexists = jest.fn();
 const set_event_api = jest.fn();
 const get_event_api = jest.fn(() => "v3");
 const queue_native_events = jest.fn((_merchant: string, _events: unknown[]) => true as boolean | undefined);
@@ -13,7 +15,7 @@ jest.mock(
   () => ({
     base_url: "https://api.depict.ai",
     catchify: (fn: unknown) => fn,
-    depict_click: jest.fn(),
+    depict_click,
     derror: jest.fn(),
     dlog: jest.fn(),
     foolproof_send_beacon,
@@ -26,7 +28,7 @@ jest.mock(
     }),
     impression_track_element: jest.fn(),
     instant_exec_on_suspect_history_change: new Set(),
-    observer: { onexists: jest.fn() },
+    observer: { onexists },
     send_depict_unfiltered: jest.fn(),
     set_event_transport: jest.fn(),
     set_event_api,
@@ -41,6 +43,7 @@ jest.mock(
 jest.mock("./setup_dpq", () => ({ setup_dpq: jest.fn() }));
 
 import { PerformanceClient } from "./PerformanceClient";
+import { ProductCardType } from "./types";
 
 const purchase = {
   transaction_id: "order-1",
@@ -59,6 +62,51 @@ beforeEach(() => {
   get_event_api.mockReturnValue("v3");
   queue_native_events.mockReturnValue(true);
   native_purchase_event.mockReturnValue(native_event);
+});
+
+function observedSearchCard() {
+  const card = document.createElement("div");
+  card.setAttribute("data-search-result-id", "A");
+  client({ auto_observe: true });
+  const [, observe] = onexists.mock.calls.find(([selector]) => selector === "[data-search-result-id]")!;
+  observe({ element: card });
+  return card;
+}
+
+it("reports the reused card's id before a shop click handler changes it again", () => {
+  const card = observedSearchCard();
+  const link = document.createElement("a");
+  card.append(link);
+  card.setAttribute("data-search-result-id", "B");
+  link.addEventListener("click", () => card.setAttribute("data-search-result-id", "C"));
+
+  link.click();
+
+  expect(depict_click).toHaveBeenCalledTimes(1);
+  expect(depict_click).toHaveBeenCalledWith(expect.objectContaining({ search_result_id: "B" }));
+});
+
+it("skips a click after the shop removes the card's marker", () => {
+  const card = observedSearchCard();
+  card.removeAttribute("data-search-result-id");
+
+  card.click();
+
+  expect(depict_click).not.toHaveBeenCalled();
+});
+
+it("uses the manual id for both clicks when tracking starts during the first click", () => {
+  const card = document.createElement("div");
+  const link = document.createElement("a");
+  card.append(link);
+  const performanceClient = client();
+  const startTracking = () => performanceClient.trackProductCard(card, "manual", ProductCardType.SearchResult);
+  link.addEventListener("click", startTracking, { once: true });
+
+  link.click();
+  link.click();
+
+  expect(depict_click.mock.calls.map(([event]) => event.search_result_id)).toEqual(["manual", "manual"]);
 });
 
 it("sets the event API from the api option, and leaves it alone without one", () => {

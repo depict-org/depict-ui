@@ -61,6 +61,13 @@ export interface Options {
   agentTools?: AgentToolsOption;
 }
 
+function current_tracking_data(card: HTMLElement): Partial<Record<TrackingKey, string>> | undefined {
+  for (const [attribute, type] of Object.entries(product_card_tracking_id_attributes)) {
+    const tracking_id = card.getAttribute(attribute);
+    if (tracking_id) return { [tracking_keys[type]]: tracking_id };
+  }
+}
+
 export class PerformanceClient {
   merchant: string;
   auto_observe = true;
@@ -154,30 +161,26 @@ export class PerformanceClient {
   trackProductCard(card: HTMLElement, tracking_id: string, type: ProductCardType) {
     if (this.checkIfTracked(card)) return;
 
-    switch (type) {
-      case ProductCardType.Recommendation:
-      case ProductCardType.SnakeRecommendation:
-        card.addEventListener("click", () => this.sendRecommendationClickEvent(tracking_id));
-        impression_track_element({
-          element: card,
-          data: { recommendation_id: tracking_id, ...this.#getContextData() },
-        });
-        break;
-      // Search and listing impressions stay off: they'd be roughly 10x the recommendation volume.
-      case ProductCardType.SearchResult:
-        card.addEventListener("click", () => this.sendSearchResultClickEvent(tracking_id));
-        // impression_track_element({
-        //   element: card,
-        //   data: { search_result_id: tracking_id, ...this.#getContextData() },
-        // });
-        break;
-      case ProductCardType.ProductListingResult:
-        card.addEventListener("click", () => this.sendProductListingResultClickEvent(tracking_id));
-        // impression_track_element({
-        //   element: card,
-        //   data: { product_listing_result_id: tracking_id, ...this.#getContextData() },
-        // });
-        break;
+    // A shop can call trackProductCard directly without putting a marker on the card.
+    const passed = current_tracking_data(card) ? undefined : { [tracking_keys[type]]: tracking_id };
+    let clicked = current_tracking_data(card) ?? passed;
+    // Read before a shop handler can replace the card's id. Send only if the click bubbles to the card.
+    card.addEventListener(
+      "click",
+      () => {
+        clicked = current_tracking_data(card) ?? passed;
+      },
+      true
+    );
+    card.addEventListener("click", () => {
+      if (clicked) depict_click({ ...clicked, ...this.#getContextData() });
+    });
+
+    if (type === ProductCardType.Recommendation || type === ProductCardType.SnakeRecommendation) {
+      impression_track_element({
+        element: card,
+        data: { recommendation_id: tracking_id, ...this.#getContextData() },
+      });
     }
 
     // If the card has optional a2c buttons, we track those as well.
@@ -207,17 +210,9 @@ export class PerformanceClient {
         return;
       }
 
-      // If the button is nested in a product card, we need to find the tracking ID. It can set in one of several attributes.
-      for (const [attribute, type] of Object.entries(product_card_tracking_id_attributes)) {
-        const tracking_id = productCard.getAttribute(attribute);
-        if (!tracking_id) continue;
-
-        const tracking_data = { [tracking_keys[type]]: tracking_id } as { [x in TrackingKey]: string };
-        this.sendAddToCartEvent(tracking_data);
-        return;
-      }
-
-      derror("Could not find tracking data for add-to-cart click on button", button);
+      const tracking_data = current_tracking_data(productCard);
+      if (tracking_data) this.sendAddToCartEvent(tracking_data);
+      else derror("Could not find tracking data for add-to-cart click on button", button);
     });
   }
 
