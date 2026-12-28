@@ -29,9 +29,7 @@ export const display_transformers: DisplayTransformers<any, any> = {
             searchParams.set(product_id_source_param_name, id_for_cart || "");
             u_o.pathname = `/${encodeURIComponent(get_merchant())}/${encodeURIComponent(
               get_market()
-            )}/${encodeURIComponent(get_locale())}/${
-              u_o.pathname.includes("looks-slider") ? "looks-slider" : "recommendations"
-            }/`;
+            )}/${encodeURIComponent(get_locale())}/recommendations/`;
             return u_o.pathname + u_o.search + u_o.hash;
           },
         })),

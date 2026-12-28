@@ -4,7 +4,6 @@ import {
   ModernDisplayWithPageUrl,
   RecommendationGrid,
   RecommendationSlider,
-  ShopTheLookButton,
 } from "@depict-ai/ui/latest";
 import {
   catchify,
@@ -23,16 +22,11 @@ import {
   createEffect,
   createMemo,
   createResource,
-  createRoot,
   createSignal,
   For,
-  getOwner,
   Index,
   JSX,
-  onCleanup,
-  Owner,
   Resource,
-  runWithOwner,
   Show,
   Suspense,
   untrack,
@@ -50,7 +44,6 @@ import {
 } from "~/helpers/query_params";
 import { get_instant_current_url_as_object } from "~/helpers/get_instant_current_url_as_object";
 import { use_set_search_param } from "~/helpers/set_search_param";
-import { make_sdk_on_navigation_cb } from "~/helpers/make_sdk_on_navigation_cb";
 import { Title } from "@solidjs/meta";
 import { useSearchParams } from "@solidjs/router";
 import { useTopLevelContext } from "~/helpers/useTopLevelContext";
@@ -285,14 +278,11 @@ function PageContents({ types }: { types: Resource<false | BackendTypeRes> }) {
 export function CurrentProductAndProductIDSourceConfig({
   depict_search,
   is_actually_routing,
-  show_hackathon_shop_the_look = true,
 }: {
   depict_search: DepictSearch<any>;
   is_actually_routing: Accessor<boolean>;
-  show_hackathon_shop_the_look?: boolean;
 }) {
   const [search_params, set_search_params] = useSearchParams();
-  const onNavigation = make_sdk_on_navigation_cb();
 
   return (
     <>
@@ -314,7 +304,6 @@ export function CurrentProductAndProductIDSourceConfig({
       <Show when={search_params[product_id_source_param_name]}>
         {(() => {
           const display = get_displays(createMemo(() => [search_params[product_id_source_param_name]]));
-          const owner = getOwner()!;
 
           return (
             <>
@@ -346,30 +335,6 @@ export function CurrentProductAndProductIDSourceConfig({
                   })()}
                 </Suspense>
               </div>
-              {/* Looks and shop the look stay on v3, out of scope for the native V4 API: not asked for at all there. */}
-              <Show when={show_hackathon_shop_the_look && !reads_native_api()}>
-                <ShopTheLookButton
-                  buttonAttributes={{ class: "minor", style: { "align-self": "baseline" } }}
-                  onNavigation={onNavigation}
-                  productId={search_params[product_id_source_param_name]}
-                  merchant={get_merchant()}
-                  market={get_market()}
-                  locale={get_locale()}
-                  imageAspectRatio={1}
-                  productCardTemplate={display =>
-                    runEffectsInSuspense(
-                      owner,
-                      () =>
-                        ProductCard({
-                          raw_display: display,
-                          info: undefined,
-                          localization: () => depict_search.localization,
-                          is_actually_routing,
-                        }) as unknown as HTMLElement
-                    )!
-                  }
-                />
-              </Show>
             </>
           );
         })()}
@@ -485,24 +450,4 @@ async function fetch_native_tenant_types(merchant: string): Promise<BackendTypeR
     { name: type, kind: inputs.includes("anchor") ? ("product" as const) : ("user_only" as const) },
     ...(inputs.includes("cart") ? [{ name: type, kind: "multi_product" as const }] : []),
   ]);
-}
-
-/**
- * Abused a bit here. Taken from shopify app and modified
- * Effects in a <Suspense> boundary don't run until the suspense is resolved, this is a workaround for when that's needed.
- * Call this inside the suspense boundary
- * See https://discord.com/channels/722131463138705510/751355413701591120/1174676013410697219
- * @param ownerOutsideSuspense An owner to pass in that's from outside the suspense boundary
- * @param functionSettingUpEffects The function that sets up the effects
- */
-function runEffectsInSuspense<T>(ownerOutsideSuspense: Owner, functionSettingUpEffects: () => T) {
-  let disposeCreatedRoot: VoidFunction;
-  const returnValue = runWithOwner(ownerOutsideSuspense, () =>
-    createRoot(dispose => {
-      disposeCreatedRoot = dispose;
-      return functionSettingUpEffects();
-    })
-  );
-  onCleanup(disposeCreatedRoot!);
-  return returnValue;
 }

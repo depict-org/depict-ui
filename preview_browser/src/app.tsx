@@ -12,7 +12,6 @@ import { lazyLoadFonts } from "~/lazyLoadFonts";
 import { catchify } from "@depict-ai/utilishared/latest";
 import { ToplevelContextProvider } from "~/helpers/useTopLevelContext";
 import { Header } from "~/components/Header";
-import { LooksSliderPage } from "~/pages/with_data/looks-slider";
 import { TypesPage } from "~/pages/with_data/types";
 import { GapProvider } from "~/helpers/GapProvider";
 
@@ -109,16 +108,6 @@ export default function App() {
                 <PathnameStateProvider>
                   <NullMerchantMarketFallback>
                     <TypesPage />
-                  </NullMerchantMarketFallback>
-                </PathnameStateProvider>
-              )}
-            />
-            <Route
-              path="/looks-slider"
-              component={() => (
-                <PathnameStateProvider>
-                  <NullMerchantMarketFallback>
-                    <LooksSliderPage />
                   </NullMerchantMarketFallback>
                 </PathnameStateProvider>
               )}

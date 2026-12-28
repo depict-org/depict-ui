@@ -38,10 +38,7 @@ $bg-color: if($darkmode, black, white);
 );
 
 @use "@depict-ai/plp-styling";
-@use "@depict-ai/plp-styling/components/ShopTheLook";
 @use "sass:map";
-
-@include ShopTheLook.ShopTheLook;
 
 // Overrides for border colors gotten by the exported get-border-color function, right now adding accent colors
 $border-color-overrides: (

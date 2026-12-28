@@ -34,14 +34,6 @@
     }
   }
 
-  // Looks slider
-  &.recommendations.looks .d-navbutton {
-    // Hide slider buttons by default for looks if touch screen
-    @media not all and (pointer: fine) {
-      display: none;
-    }
-  }
-
   // Look cards
   .look-card {
     $look-card-width: var(
