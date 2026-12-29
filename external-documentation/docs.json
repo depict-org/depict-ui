@@ -425,13 +425,6 @@
                 ]
               },
               {
-                "group": "Looks slider or grid",
-                "pages": [
-                  "other-guides/looks-slider-grid-react-ui",
-                  "other-guides/looks-slider-grid-js-ui"
-                ]
-              },
-              {
                 "group": "Switching to classic Search Modal",
                 "pages": [
                   "other-guides/switching-to-classsic-modal-js-ui",
@@ -496,17 +489,9 @@
               "reference/listings-search/customize-plp-styling-with-scss",
               "reference/listings-search/display-transformers",
               "reference/listings-search/error-reporting",
-              "reference/listings-search/looks-slider-grid",
               "reference/listings-search/compatibility-with-old-browsers",
               "reference/listings-search/price-formatting",
               "reference/SCSS-styling-documentation"
-            ]
-          },
-          {
-            "group": "Looks",
-            "pages": [
-              "reference/looks-slider-grid/react-ui",
-              "reference/looks-slider-grid/js-ui"
             ]
           },
           {
