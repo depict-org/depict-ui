@@ -1,3 +1,4 @@
+/** @jsxImportSource solid-js */
 import { ModernDisplay } from "@depict-ai/utilishared";
 import { Accessor, JSX } from "solid-js";
 import { SDKGridSpacing } from "../shared/types";
@@ -38,8 +39,6 @@ export function SDKLooksSliderOrGrid(_props: {
   priceFormatting_: plp_shared_i18n["price_formatting_"]; // <- reactive
   imageResizer_?: (url: string, width: number) => string;
 }): HTMLDivElement {
-  // An element and not null, since callers append what they get
-  const element = document.createElement("div");
-  element.style.display = "none";
-  return element;
+  // An element and not null, since callers append what they get. JSX, since there is no document in the server build.
+  return (<div style={{ display: "none" }} />) as HTMLDivElement;
 }

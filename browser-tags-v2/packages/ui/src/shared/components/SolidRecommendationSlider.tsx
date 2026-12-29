@@ -18,16 +18,12 @@ export function SolidRecommendationSlider<T extends Display | FeaturedInDisplay>
   product_card_template_,
   layout_options_,
   title_,
-  NoResultsFallback_,
-  placeholderCacheKey_,
   showSliderArrow_,
 }: {
   recommendations_resource_: Resource<T[]>;
   product_card_template_: ProductOrLookCardTemplate<T>;
   layout_options_: Accessor<Omit<LayoutOptions, "container_element" | "layout" | "rows">>;
   title_?: Accessor<solid_JSX.Element>;
-  NoResultsFallback_?: () => solid_JSX.Element;
-  placeholderCacheKey_?: symbol;
   showSliderArrow_?: Accessor<boolean | undefined>;
 }) {
   const is_showing_something = createMemo(
@@ -64,7 +60,6 @@ export function SolidRecommendationSlider<T extends Display | FeaturedInDisplay>
           fallback={Placeholders({
             num_placeholders_,
             product_card_template_,
-            placeholderCacheKey_,
           })}
         >
           {(() => {
@@ -81,9 +76,5 @@ export function SolidRecommendationSlider<T extends Display | FeaturedInDisplay>
     </>
   );
 
-  return (
-    <Show when={is_showing_something()} fallback={NoResultsFallback_?.()}>
-      {slider}
-    </Show>
-  );
+  return <Show when={is_showing_something()}>{slider}</Show>;
 }

@@ -1,4 +1,10 @@
-import { DisplayTransformers, ModernDisplayWithPageUrl, SDKColsAtSize, SDKGridSpacing } from "@depict-ai/ui";
+import {
+  LooksSliderOrGrid as SDKLooksSliderOrGrid,
+  DisplayTransformers,
+  ModernDisplayWithPageUrl,
+  SDKColsAtSize,
+  SDKGridSpacing,
+} from "@depict-ai/ui";
 import { ModernDisplay } from "@depict-ai/utilishared";
 import { type JSX } from "solid-js";
 import { plp_shared_i18n } from "@depict-ai/ui/locales";
@@ -47,8 +53,6 @@ export function LooksSliderOrGrid(_options: {
   priceFormatting: plp_shared_i18n["price_formatting_"];
   imageResizer?: (url: string, width: number) => string;
 }): HTMLElement {
-  // An element and not null, since callers append what they get
-  const element = document.createElement("div");
-  element.style.display = "none";
-  return element;
+  // Through ui, whose server build works without a document. It reads no props.
+  return SDKLooksSliderOrGrid({} as Parameters<typeof SDKLooksSliderOrGrid>[0]);
 }

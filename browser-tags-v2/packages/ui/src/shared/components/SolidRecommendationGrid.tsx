@@ -19,13 +19,10 @@ export function SolidRecommendationGrid<T extends Display | FeaturedInDisplay>({
   title_,
   max_rows_,
   view_more_button_,
-  NoResultsFallback_,
-  placeholderCacheKey_,
 }: {
   recommendations_resource_: Resource<T[]>;
   product_card_template_: ProductOrLookCardTemplate<T>;
   layout_options_: Accessor<Omit<LayoutOptions, "container_element" | "layout" | "rows">>;
-  NoResultsFallback_?: () => solid_JSX.Element;
   view_more_button_?: Accessor<
     | undefined
     | {
@@ -36,7 +33,6 @@ export function SolidRecommendationGrid<T extends Display | FeaturedInDisplay>({
   >;
   max_rows_?: Accessor<undefined | number>;
   title_?: Accessor<solid_JSX.Element> | undefined;
-  placeholderCacheKey_?: symbol;
 }) {
   const rows_object_ = createMemo(() => {
     const view_more_button = view_more_button_?.();
@@ -83,7 +79,6 @@ export function SolidRecommendationGrid<T extends Display | FeaturedInDisplay>({
               fallback={Placeholders({
                 num_placeholders_,
                 product_card_template_,
-                placeholderCacheKey_,
               })}
             >
               {(() => {
@@ -101,9 +96,5 @@ export function SolidRecommendationGrid<T extends Display | FeaturedInDisplay>({
       </>
     );
 
-  return (
-    <Show when={is_showing_something()} fallback={NoResultsFallback_?.()}>
-      {elements}
-    </Show>
-  );
+  return <Show when={is_showing_something()}>{elements}</Show>;
 }
