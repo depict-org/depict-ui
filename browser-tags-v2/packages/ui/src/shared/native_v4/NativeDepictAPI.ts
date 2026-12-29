@@ -48,9 +48,6 @@ export type DepictAPIVersion = "v3" | "v4";
  * read `/recommendations` (fetch_native_recommendations.ts). Every answer is mapped to the v3 shape DepictAPI
  * returns, so the UI and merchant display transformers work unchanged (see cards.ts for the card mapping).
  *
- * Not native yet, and on v3 instead:
- * - looks and shop the look (V4 has no endpoint for them)
- *
  * Creating one also sends tracking events to the native `/v4/{merchant}/events` (`set_event_api("v4")`), for the
  * Performance Client and anything else on this page that shares this `@depict-ai/utilishared`. Events V4 can't take
  * as v3 did (a v3 recommendation's click, say) stay on `/create-events`.

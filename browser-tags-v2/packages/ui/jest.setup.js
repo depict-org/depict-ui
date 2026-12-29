@@ -1,4 +1,5 @@
 module.exports = function () {
+  if (typeof window === "undefined") return; // a spec that runs in the node environment
   // When utilishared is imported, all kinds of DOM stuff is referenced, which jest doesn't have and needs polyfilling.
   HTMLCanvasElement.prototype.getContext = () => {
     // Empty mock

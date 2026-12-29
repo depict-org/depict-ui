@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useEffect } from "react";
-import { usePerformanceClient, LooksSliderOrGrid } from "@depict-ai/react-ui/latest";
+import { usePerformanceClient } from "@depict-ai/react-ui/latest";
 
 import Layout from "../../components/Layout";
 
@@ -24,8 +24,6 @@ function ProductPage() {
   return (
     <div className="pdp-test">
       <p>It has qualities and aspects to it</p>
-      <h1>Looks</h1>
-      <LooksSliderOrGrid productId="1015_9999-XXL" />
     </div>
   );
 }

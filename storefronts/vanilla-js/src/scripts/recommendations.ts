@@ -3,7 +3,6 @@ import {
   RecommendationSlider,
   RecommendationGrid,
   onExistsObserver,
-  LooksSliderOrGrid,
 } from "@depict-ai/js-ui";
 import { merchant, market, backendLocale } from "./main";
 import { StrongerDisplay } from "./display";
@@ -40,22 +39,5 @@ export default function setupRecommendations() {
 
     // SDK bug!!
     element.appendChild(recommendationGrid);
-  });
-
-  onExistsObserver(".replace-with-looks", element => {
-    const looksDiv = LooksSliderOrGrid({
-      merchant: "hope",
-      market: "ag",
-      backendLocale: "en",
-      productId: "46474080649545",
-      priceFormatting: {
-        pre_: "$",
-        post_: "",
-        thousands_delimiter_: ",",
-        decimal_places_delimiter_: ".",
-        places_after_comma_: 2,
-      },
-    });
-    element.append(looksDiv);
   });
 }

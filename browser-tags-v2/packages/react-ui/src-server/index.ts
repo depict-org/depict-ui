@@ -48,10 +48,9 @@ export function BreadCrumbs() {
   });
 }
 
+/** @deprecated Renders nothing, as on the client. Will be removed in the next major version. */
 export function LooksSliderOrGrid() {
-  return createElement("div", {
-    children: [],
-  });
+  return null;
 }
 
 export function QuickLinks() {

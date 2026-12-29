@@ -6,7 +6,6 @@ import { Link, Title } from "@solidjs/meta";
 export function StateSet() {
   const search_link = link_to_pathname("search");
   const recommendations_link = link_to_pathname("recommendations");
-  const looksLink = link_to_pathname("looks-slider");
   const listings_link = link_to_pathname("listings");
   const types_link = link_to_pathname("types");
   const solid_location = useLocation();
@@ -31,9 +30,6 @@ export function StateSet() {
         </A>
         <A href={types_link()}>
           <button class="major">Types for recommendations</button>
-        </A>
-        <A href={looksLink()}>
-          <button class="major">Looks (in recommendation slider)</button>
         </A>
         <A href={listings_link()}>
           <button class="major">Listings (Categories, collections, etc)</button>
