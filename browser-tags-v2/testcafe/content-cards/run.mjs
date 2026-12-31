@@ -9,6 +9,8 @@ export const cases = [
   { name: "left-five", query: "count=5&row=1", index: 4, row: 1 },
   { name: "center-five", query: "count=5&row=1&position=center", index: 5, row: 1, column: 1 },
   { name: "left-thirteen-landscape", query: "count=13&row=3&ratio=1.93&height=518px", index: 12, row: 3 },
+  { name: "two-products-trailing", query: "count=2&row=1&gap=2%25", index: 2, row: 0 },
+  { name: "three-products-wrapped", query: "count=3&row=1&gap=2%25", index: 3, row: 1 },
   { name: "four-products-trailing", query: "count=4&row=1", index: 4, row: 1 },
   { name: "three-columns", query: "count=4&row=1&columns=3", index: 3, row: 1 },
   { name: "mobile-full-width", query: "count=5&row=1&columns=2", index: 2, row: 1, mobile: true },
@@ -103,10 +105,20 @@ export async function runChecks(page, baseUrl, saveScreenshot, baseline = false)
         assert.ok(Math.abs(result.card.height - expectedHeight) < 1, `${entry.name}: full row span`);
       }
     }
-    if (entry.column) {
+    if (entry.name === "two-products-trailing") {
+      assert.equal(result.rows.length, 2, "trailing card: no empty track below the card");
+      assert.ok(Math.abs(result.card.y - result.product.y) < 1, "trailing card: starts beside the products");
+      assert.equal(result.margin, 0, "trailing card: no margin in the first row");
+      const thirdColumn = result.grid.x + (result.grid.width + result.grid.width * 0.02) / 2;
+      assert.ok(Math.abs(result.card.x - thirdColumn) < 1, "trailing card: column 3");
+    } else if (entry.column) {
       assert.ok(result.card.x > result.grid.x + 200, "center: column 2");
     } else {
       assert.ok(Math.abs(result.card.x - result.grid.x) < 1, `${entry.name}: left column`);
+    }
+    if (entry.name === "three-products-wrapped") {
+      const space = result.card.y - (result.product.y + result.product.height);
+      assert.ok(space >= result.grid.width * 0.02 - 0.1, "wrapped card: at least 2% spacing below the products");
     }
     if (entry.banner || entry.footer) {
       assert.ok(Math.abs(result.product.height - 160) < 1, `${entry.name}: product height`);

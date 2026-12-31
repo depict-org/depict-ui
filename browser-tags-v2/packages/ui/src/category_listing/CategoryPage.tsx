@@ -154,7 +154,7 @@ export function CategoryPage<T extends Display>({
   const last_result_in_viewport_: Signal<number | undefined> = createSignal();
   const all_products_loaded_ = createSignal(false);
   const [, setAllProductsLoaded] = all_products_loaded_;
-  const [currentlyLoadedDisplays, setCurrentlyLoadedDisplays_] = createSignal(0);
+  const currentlyLoadedDisplays_ = createSignal(0);
   const [can_write_scroll_restoration_, set_can_write_scroll_restoration] = createSignal(false);
   const owner = getOwner();
   const [metaRequestsForQuery, setMetaRequestsForQuery] = createSignal(new Map<string, ProductListing>(), {
@@ -240,7 +240,11 @@ export function CategoryPage<T extends Display>({
     imageResizer_
   );
 
-  const countOfProductsForUI = useCountOfProductsForUI(plp_products_, all_products_loaded_, currentlyLoadedDisplays);
+  const countOfProductsForUI = useCountOfProductsForUI(
+    plp_products_,
+    all_products_loaded_,
+    currentlyLoadedDisplays_[0]
+  );
   const available_sortings_ = createMemo(
     () => plp_products_()?.sorts?.map(sort => ({ ...sort, order: sort.order ?? "desc" }))
   );
@@ -481,7 +485,7 @@ export function CategoryPage<T extends Display>({
                 content_blocks_by_row_: contentBlocksByRow,
                 ConfiguredScrollStatus_,
                 id_currently_querying_for_: id_to_query_for_,
-                setCurrentlyLoadedDisplays_,
+                currentlyLoadedDisplays_,
                 showSliderArrow_,
                 all_products_loaded_,
                 no_results_options_: {

@@ -33,7 +33,7 @@ declare global {
 render(() => {
   const [productCount, setCount] = createSignal(count);
   const complete = createSignal(params.get("complete") !== "false");
-  const [, setLoadedCount] = createSignal(0);
+  const [loadedCount, setLoadedCount] = createSignal(0);
   const [topRowShortened, setTopRowShortenedBy] = createSignal(0);
   const blocks: ContentBlocksByRow = [];
   const media = (aspect: number) => () => (
@@ -64,6 +64,7 @@ render(() => {
   const contentBlocks = create_content_blocks({
     content_blocks_: () => blocks,
     cols_at_size_,
+    final_product_count_: () => (complete[0]() ? loadedCount() : 0),
     set_top_row_shortened_by_: setTopRowShortenedBy,
   });
   const [results] = createResource(productCount, n => ({

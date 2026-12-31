@@ -94,7 +94,7 @@ export function ResultsProductCards<T extends Display>({
     setLastResultsInViewport(Math.max(...intersecting) + 1);
   });
 
-  // Content blocks placed after the last product (but still in its row) have no product card to render in front of, so render them after the cards once there are no more products to load
+  // Wait for the final page before appending cards in the last product row or the row directly below it.
   const trailingContentBlocks_ = createMemo(() => {
     if (!all_products_loaded_[0]()) return [];
     return content_blocks_?.()?.trailing_?.(displays_by_key_().size) || [];
