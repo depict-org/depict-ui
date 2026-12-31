@@ -10,7 +10,6 @@ import {
   on,
   onCleanup,
   Resource,
-  Setter,
   Show,
   Signal,
   Suspense,
@@ -55,14 +54,14 @@ export function PLPResults<T extends Display>({
   id_currently_querying_for_,
   content_blocks_by_row_,
   ConfiguredScrollStatus_,
-  setCurrentlyLoadedDisplays_,
+  currentlyLoadedDisplays_: [currentlyLoadedDisplays, setCurrentlyLoadedDisplays_],
   showSliderArrow_,
 }: {
   product_card_template_: ProductCardTemplate<T>;
   layout_options_: ModifiedLayoutOptionsAccessor;
   plp_results_: Resource<SearchResponseAfterDisplayTransformer | ProductListingResponseV3 | undefined>;
   all_products_loaded_: Signal<boolean>;
-  setCurrentlyLoadedDisplays_: Setter<number>;
+  currentlyLoadedDisplays_: Signal<number>;
   depict_api_: DepictAPI<T>;
   first_result_in_viewport_: Signal<number | undefined>;
   last_result_in_viewport_: Signal<number | undefined>;
@@ -143,6 +142,7 @@ export function PLPResults<T extends Display>({
                 : create_content_blocks({
                     content_blocks_: content_blocks_by_row_,
                     cols_at_size_: modified_cols_at_size,
+                    final_product_count_: () => (all_products_loaded_[0]() ? currentlyLoadedDisplays() : 0),
                     set_top_row_shortened_by_,
                   })
             );

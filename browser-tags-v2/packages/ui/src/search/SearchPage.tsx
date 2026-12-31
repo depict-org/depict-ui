@@ -160,7 +160,7 @@ export function SearchPage<T extends Display>({
 }: SearchPageOptions<T>) {
   const [get_sorting] = current_sorting_;
   const all_products_loaded_ = createSignal(false);
-  const [currentlyLoadedDisplays, setCurrentlyLoadedDisplays_] = createSignal(0);
+  const currentlyLoadedDisplays_ = createSignal(0);
   const [get_all_products_loaded, set_all_products_loaded] = all_products_loaded_;
   const number_of_rendered_selected_filters_items_ = createSignal(0);
   const first_result_in_viewport_: Signal<number | undefined> = createSignal();
@@ -227,7 +227,11 @@ export function SearchPage<T extends Display>({
 
   const [sort_or_filter_open_, set_sort_or_filter_open_] = createSignal(false);
   const [desktop_filter_elements_, set_desktop_filter_elements] = createSignal<solid_JSX.Element>();
-  const countOfProductsForUI = useCountOfProductsForUI(search_results_, all_products_loaded_, currentlyLoadedDisplays);
+  const countOfProductsForUI = useCountOfProductsForUI(
+    search_results_,
+    all_products_loaded_,
+    currentlyLoadedDisplays_[0]
+  );
   const formatted_number_of_results_ = format_number_of_results({ number_: countOfProductsForUI, i18n_ });
   const [sort_and_filter_element_, set_sort_and_filter_element_]: Signal<HTMLDivElement | undefined> = createSignal();
   const no_results_text_ = createMemo(() =>
@@ -489,7 +493,7 @@ export function SearchPage<T extends Display>({
               sort_or_filter_open_,
               id_currently_querying_for_: get_search_query_,
               content_blocks_by_row_,
-              setCurrentlyLoadedDisplays_,
+              currentlyLoadedDisplays_,
               showSliderArrow_,
               no_results_options_: {
                 selected_filters_,

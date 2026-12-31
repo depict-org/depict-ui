@@ -16,7 +16,7 @@ The last command uses headless Chrome. Set `CHROME_PATH` if Chrome is outside it
 The fixture uses the SDK's grid, product renderer, trailing card handling, media component, and card styles.
 Its images use local SVG data. The tests do not call a merchant API.
 
-The tests check ten layouts and three pagination transitions.
+The tests check fifteen layouts and three pagination transitions.
 They check placement, empty row height, image fit, mobile spans, hidden cards, and separate banner heights.
 The landscape image keeps `object-fit: cover`. Different image and card aspect ratios still cause normal cover cropping.
 

@@ -55,11 +55,13 @@ export type ContentBlocksByRow = (undefined | ContentBlock)[];
 export function create_content_blocks({
   content_blocks_: incoming_content_blocks,
   cols_at_size_,
+  final_product_count_,
   set_top_row_shortened_by_,
 }: {
   content_blocks_: Accessor<ContentBlocksByRow | undefined>;
   cols_at_size_: Accessor<ColsAtSize>;
-  set_top_row_shortened_by_: Setter<number>; // lets us reduce the number of products to generate margin-top spacing declarations for even though they are in the first row
+  final_product_count_: Accessor<number>;
+  set_top_row_shortened_by_: Setter<number>;
 }) {
   // these are by row
   const [content_blocks, set_content_blocks] = createStore<ContentBlocksByRow>([]);
@@ -77,15 +79,20 @@ export function create_content_blocks({
   const get_wrapped_blocks_ = wrap_blocks_in_div(content_blocks, n_cols_currently_showing_);
 
   createComputed(() => {
-    // Update our styling if a content block forces some items that should be in the top row into a lower one, so we can generate margin-top declarations for them
-    const top_row_block = get_wrapped_blocks_()[0];
-    const blocks_in_top_row_taken = top_row_block?.span_columns;
-    if (blocks_in_top_row_taken == undefined) {
-      // Fall back to zero if no content block in top row, since then no blocks in top row are taken
-      set_top_row_shortened_by_(0);
-      return;
+    // Percentage spacing skips the first row's children when applying top margins.
+    const [top_block, next_block] = get_wrapped_blocks_();
+    const n_cols = n_cols_currently_showing_();
+    const product_count = final_product_count_();
+    if (n_cols && product_count && next_block) {
+      const free_columns = n_cols - product_count - (top_block?.span_columns ?? 0);
+      if (free_columns > 0 && next_block.span_columns > free_columns) {
+        // The next card wraps even though its child index is within the first row's usual range.
+        const top_row_children = product_count + (top_block ? 1 : 0);
+        set_top_row_shortened_by_(n_cols - top_row_children);
+        return;
+      }
     }
-    set_top_row_shortened_by_(blocks_in_top_row_taken - 1); // minus one because the content block wrapper also is an element
+    set_top_row_shortened_by_((top_block?.span_columns ?? 1) - 1);
   });
 
   const remapped_ = createMemo(() =>
@@ -97,7 +104,12 @@ export function create_content_blocks({
   const content_blocks_by_index_ = createMemo(() => remapped_().content_blocks_by_index_);
 
   return Object.assign(content_blocks_by_index_, {
-    row_styles_: createMemo(() => get_content_block_row_styles(get_wrapped_blocks_(), n_cols_currently_showing_())),
+    row_styles_: createMemo(() =>
+      get_content_block_row_styles(get_wrapped_blocks_(), n_cols_currently_showing_(), {
+        displaced_products_: remapped_().displaced_products_,
+        product_count: final_product_count_(),
+      })
+    ),
     trailing_: (product_count: number) =>
       trailing_content_blocks({
         ...remapped_(),
@@ -109,14 +121,18 @@ export function create_content_blocks({
 
 export function get_content_block_row_styles(
   blocks: readonly (Pick<ContentBlock, "span_columns" | "span_rows"> | undefined)[],
-  n_cols: number | null
+  n_cols: number | null,
+  listing?: { displaced_products_: DisplacedProducts; product_count: number }
 ) {
   const styles: { row: number; template: string }[] = [];
   if (!n_cols) return styles;
+  const last = listing && get_last_product_row(listing.displaced_products_, n_cols, listing.product_count);
   let last_row = 0;
   blocks.forEach((block, row) => {
     if (!block || block.span_rows <= 1 || block.span_columns >= n_cols) return;
-    last_row = Math.max(last_row, row + block.span_rows);
+    // Keep the saved row for the CSS selector, but size only the tracks the card occupies after grid auto-placement.
+    const rendered_row = last && row === last.row + 1 && block.span_columns <= last.free_columns ? last.row : row;
+    last_row = Math.max(last_row, rendered_row + block.span_rows);
     // Give product rows equal heights. Full-width cards keep their own height.
     const tracks = Array.from({ length: last_row }, (_, index) =>
       blocks[index]?.span_columns === n_cols ? "auto" : "1fr"
@@ -233,11 +249,24 @@ export function remap_blocks_to_index<T = () => solid_JSX.Element | Promise<soli
   return { content_blocks_by_index_, rows_by_index_, displaced_products_ } as const;
 }
 
+type DisplacedProducts = readonly ((undefined | true)[] | number)[];
+
+function get_last_product_row(displaced_products_: DisplacedProducts, n_cols: number | null, product_count: number) {
+  if (!n_cols || product_count <= 0) return;
+  let remaining = product_count;
+  // Each row beyond the last block has room for at least one product.
+  for (let row = 0; row < displaced_products_.length + product_count; row++) {
+    const taken = displaced_products_[row];
+    const occupied = typeof taken === "number" ? taken : taken?.filter(Boolean).length || 0;
+    const slots = Math.max(0, n_cols - occupied);
+    if (remaining <= slots) return { row, free_columns: slots - remaining };
+    remaining -= slots;
+  }
+}
+
 /**
- * Returns the content blocks placed after the last product or in the next row, in index order.
- * The product <For> loop only renders the block at each product's own index, so a block placed after the last product (for example in the right slot of a last row that isn't full) would otherwise never be shown.
- * A block in the next row is shown only when the last product row is full; later blocks stay hidden after filtering.
- * Callers should only render these once all products have loaded, otherwise the blocks would jump around while loading more.
+ * Once all products have loaded, append cards after the last product in its row and the row directly below.
+ * Grid auto-placement fills any space beside the products first. Later rows stay hidden after filtering.
  */
 export function trailing_content_blocks<T>({
   content_blocks_by_index_,
@@ -248,34 +277,19 @@ export function trailing_content_blocks<T>({
 }: {
   content_blocks_by_index_: readonly (T | T[] | undefined)[];
   rows_by_index_: readonly (readonly number[] | undefined)[];
-  displaced_products_: readonly ((undefined | true)[] | number)[];
+  displaced_products_: DisplacedProducts;
   n_cols_currently_showing_: number | null;
   product_count: number;
 }) {
   const trailing: (T | T[])[] = [];
-  if (!n_cols_currently_showing_ || product_count <= 0) return trailing;
-
-  // Find the row the last product lands in: each row has room for the columns that blocks don't take up
-  let last_product_row = 0;
-  let last_product_row_is_full = false;
-  for (let seen_products = 0; ; last_product_row++) {
-    const row = displaced_products_[last_product_row];
-    const taken_by_blocks = typeof row === "number" ? row : row ? row.filter(item => item).length : 0;
-    const product_slots_in_row = Math.max(0, n_cols_currently_showing_ - taken_by_blocks);
-    if (seen_products + product_slots_in_row >= product_count) {
-      last_product_row_is_full = seen_products + product_slots_in_row === product_count;
-      break;
-    }
-    seen_products += product_slots_in_row;
-    // Rows past the ones blocks take up all have room for products, so we're done by then at the latest
-    if (last_product_row >= displaced_products_.length + product_count) break;
-  }
+  const last = get_last_product_row(displaced_products_, n_cols_currently_showing_, product_count);
+  if (!last) return trailing;
+  const last_allowed_row = last.row + 1;
 
   for (let i = product_count; i < content_blocks_by_index_.length; i++) {
     const block = content_blocks_by_index_[i];
     if (block === undefined) continue;
     const rows = rows_by_index_[i] || [];
-    const last_allowed_row = last_product_row + (last_product_row_is_full ? 1 : 0);
     if (Array.isArray(block) && rows.length > 1) {
       // Several blocks can share this index. Keep only blocks in allowed trailing rows.
       const in_trailing_rows = block.filter((_, j) => rows[j] <= last_allowed_row);

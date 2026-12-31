@@ -162,9 +162,8 @@ describe("trailing_content_blocks", () => {
     expect(trailing({ 2: block("later") }, 4, 4)).toEqual([]);
   });
 
-  test("does not pull a card forward when the last product row is partial", () => {
-    // Five products leave three product slots open in row 1, so a row 2 card must stay hidden.
-    expect(trailing({ 2: block("card") }, 4, 5)).toEqual([]);
+  test("returns the next row's card when the last product row is partial", () => {
+    expect(trailing({ 2: block("card") }, 4, 5)).toEqual(["card"]);
   });
 
   test("caps full-width blocks to one row and keeps partial-width row spans", () => {
@@ -235,6 +234,16 @@ describe("content block row heights", () => {
       { row: 2, template: "auto 1fr 1fr 1fr" },
       { row: 4, template: "auto 1fr 1fr 1fr 1fr 1fr" },
     ]);
+  });
+
+  test("sizes a trailing 2x2 card from the product row only when it fits beside the products", () => {
+    const blocks = [undefined, block("card", "left", 2)];
+    const { displaced_products_ } = remap_blocks_to_index({ wrapped_blocks_: blocks, n_cols_currently_showing_: 4 });
+    const styles = (product_count: number) =>
+      get_content_block_row_styles(blocks, 4, { displaced_products_, product_count });
+
+    expect(styles(2)).toEqual([{ row: 1, template: "1fr 1fr" }]);
+    expect(styles(3)).toEqual([{ row: 1, template: "1fr 1fr 1fr" }]);
   });
 
   test("leaves single-row and full-width cards at their existing height", () => {
